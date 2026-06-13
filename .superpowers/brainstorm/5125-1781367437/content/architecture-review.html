@@ -1,0 +1,76 @@
+<h2>当前架构评审</h2>
+<p class="subtitle">draw-and-blast · Vite + TypeScript + Phaser 3 骨架</p>
+
+<div class="section">
+  <h3>📦 当前模块结构</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px">
+    <div style="background:#1e293b;border-radius:8px;padding:16px;border:1px solid #334155">
+      <div class="label" style="color:#38bdf8">src/game/ — 纯逻辑层（零 Phaser 依赖）</div>
+      <ul style="margin-top:8px;font-size:13px;color:#cbd5e1;line-height:2">
+        <li><code>types.ts</code> — 所有接口（155行）</li>
+        <li><code>constants.ts</code> — 全局常量</li>
+        <li><code style="color:#f87171">GameState.ts</code> — 主状态类（<strong style="color:#f87171">278行，职责过多 ⚠️</strong>）</li>
+        <li><code>entities/</code> — Turret / Enemy / Bullet / Core</li>
+        <li><code>systems/</code> — WaveManager / FusionRules / SkillSystem / GrowthSystem</li>
+      </ul>
+    </div>
+    <div style="background:#1e293b;border-radius:8px;padding:16px;border:1px solid #334155">
+      <div class="label" style="color:#a78bfa">src/phaser/ — 渲染层</div>
+      <ul style="margin-top:8px;font-size:13px;color:#cbd5e1;line-height:2">
+        <li><code>scenes/BootScene.ts</code></li>
+        <li><code style="color:#fbbf24">scenes/GameScene.ts</code> — 渲染+输入（<strong style="color:#fbbf24">232行 ⚠️</strong>）</li>
+        <li><code>scenes/ShopScene.ts</code></li>
+        <li><code>scenes/ResultScene.ts</code></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>✅ 架构亮点</h3>
+  <ul style="font-size:13px;color:#86efac;line-height:2">
+    <li>game/ 与 phaser/ 完全解耦，未来迁移 Cocos 只改渲染层</li>
+    <li>entities 用纯函数操作数据，无副作用，易测试</li>
+    <li>TypeScript 严格模式，类型系统完整</li>
+    <li>WaveManager / FusionRules / GrowthSystem 各自职责清晰</li>
+  </ul>
+</div>
+
+<div class="section">
+  <h3>⚠️ 需要改进的地方</h3>
+  <ul style="font-size:13px;color:#fca5a5;line-height:2">
+    <li><strong>GameState.ts 是上帝类</strong>：同时负责初始化、连线逻辑、基础攻击、碰撞检测、清理、自动连线、自动技能——应拆出 CombatSystem</li>
+    <li><strong>tryTurretBasicAttack / tryAutoSkills</strong> 是系统逻辑，却混在 GameState 里</li>
+    <li><strong>snapshot() 返回可变引用</strong>，不是真正的快照，渲染层可能意外修改游戏状态</li>
+    <li><strong>GameScene 混了渲染和输入处理</strong>，建议拆出 InputHandler</li>
+    <li><strong>缺少 DeploySystem</strong>（部署系统 README 中已规划但未实现）</li>
+    <li><strong>碰撞检测是 O(n²) 暴力遍历</strong>，敌人多时有性能风险</li>
+  </ul>
+</div>
+
+<div class="section">
+  <h3>🗺️ 下一步方向（选择优先级）</h3>
+  <div class="options">
+    <div class="option" data-choice="a" onclick="toggleSelect(this)">
+      <div class="letter">A</div>
+      <div class="content">
+        <h3>先把游戏跑起来</h3>
+        <p>修复架构问题 + 完成核心战斗循环，让游戏真正可玩（自动攻击、子弹时刻、结算）</p>
+      </div>
+    </div>
+    <div class="option" data-choice="b" onclick="toggleSelect(this)">
+      <div class="letter">B</div>
+      <div class="content">
+        <h3>先重构架构</h3>
+        <p>拆分 GameState → CombatSystem，修复 snapshot，拆 InputHandler，再写功能</p>
+      </div>
+    </div>
+    <div class="option" data-choice="c" onclick="toggleSelect(this)">
+      <div class="letter">C</div>
+      <div class="content">
+        <h3>边跑边重构</h3>
+        <p>实现一个功能时顺手修对应的架构问题，不做大规模重构</p>
+      </div>
+    </div>
+  </div>
+</div>
