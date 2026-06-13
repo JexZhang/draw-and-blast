@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>架构设计 · System Registry</title>
+<style>
+  body { background: #0f172a; color: #e2e8f0; font-family: -apple-system, sans-serif; padding: 16px; margin: 0; font-size: 14px; }
+  h1 { font-size: 20px; color: #f8fafc; margin-bottom: 4px; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 24px; }
+  h2 { font-size: 16px; color: #38bdf8; margin: 24px 0 8px; border-bottom: 1px solid #1e3a5f; padding-bottom: 6px; }
+  h3 { font-size: 14px; color: #f1f5f9; margin: 12px 0 4px; }
+  .box { background: #1e293b; border-radius: 8px; padding: 14px; font-size: 12px; font-family: monospace; line-height: 1.9; margin-bottom: 12px; border: 1px solid #334155; }
+  .new { color: #4ade80; }
+  .keep { color: #e2e8f0; }
+  .slim { color: #fbbf24; }
+  .arrow { color: #64748b; }
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+  .tag.new { background: #14532d; color: #4ade80; font-family: sans-serif; }
+  .tag.slim { background: #451a03; color: #fbbf24; font-family: sans-serif; }
+  .tag.keep { background: #1e293b; color: #94a3b8; font-family: sans-serif; border: 1px solid #334155; }
+  .card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 10px; border-left: 3px solid #334155; }
+  .card.new-card { border-left-color: #4ade80; }
+  .card.slim-card { border-left-color: #fbbf24; }
+  .card h4 { font-size: 13px; margin: 0 0 6px; color: #f1f5f9; }
+  .card p { font-size: 12px; color: #94a3b8; margin: 0 0 4px; line-height: 1.6; }
+  .card code { background: #0f172a; padding: 1px 5px; border-radius: 3px; font-size: 11px; color: #7dd3fc; }
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .node { background: #1e293b; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+  .node.input { border-color: #a78bfa; color: #a78bfa; }
+  .node.system { border-color: #38bdf8; color: #38bdf8; }
+  .node.data { border-color: #4ade80; color: #4ade80; }
+  .node.render { border-color: #f97316; color: #f97316; }
+  .arr { color: #64748b; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th { background: #1e293b; padding: 8px; text-align: left; color: #94a3b8; font-weight: 600; }
+  td { padding: 8px; border-top: 1px solid #1e293b; color: #cbd5e1; vertical-align: top; }
+  tr:hover td { background: #1e293b44; }
+  .section { margin-bottom: 28px; }
+</style>
+</head>
+<body>
+
+<h1>架构设计 · System Registry</h1>
+<p class="sub">draw-and-blast · 全量重构方案（点击右上角 Raw 可直接在浏览器打开）</p>
+
+<!-- 目录结构 -->
+<h2>📁 重构后目录结构</h2>
+<div class="box">
+src/
+├── <span class="keep">game/</span>                        <span style="color:#64748b">← 纯逻辑层（零 Phaser 依赖）</span>
+│   ├── <span class="slim">types.ts</span>               <span class="tag slim">瘦身</span>  <span style="color:#64748b">按领域拆成子文件</span>
+│   ├── <span class="keep">constants.ts</span>
+│   ├── <span class="slim">World.ts</span>               <span class="tag slim">改造</span>  <span style="color:#64748b">原 GameState，只持数据+调度</span>
+│   ├── <span class="keep">entities/</span>              <span class="tag keep">保留</span>
+│   │   ├── Turret.ts / Enemy.ts / Bullet.ts / Core.ts
+│   └── systems/
+│       ├── <span class="keep">WaveManager.ts</span>     <span class="tag keep">保留</span>
+│       ├── <span class="keep">FusionRules.ts</span>     <span class="tag keep">保留</span>
+│       ├── <span class="keep">GrowthSystem.ts</span>    <span class="tag keep">保留</span>
+│       ├── <span class="new">CombatSystem.ts</span>    <span class="tag new">新建</span>  <span style="color:#64748b">基础攻击 + 碰撞 + 清理</span>
+│       ├── <span class="new">ChainSystem.ts</span>     <span class="tag new">新建</span>  <span style="color:#64748b">连线 + 子弹时刻</span>
+│       ├── <span class="new">DeploySystem.ts</span>    <span class="tag new">新建</span>  <span style="color:#64748b">炮塔部署逻辑</span>
+│       └── <span class="new">IdleSystem.ts</span>      <span class="tag new">新建</span>  <span style="color:#64748b">挂机金币 + 自动连线 + 自动技能</span>
+└── <span class="keep">phaser/</span>
+    ├── scenes/
+    │   ├── <span class="slim">GameScene.ts</span>       <span class="tag slim">瘦身</span>  <span style="color:#64748b">只负责渲染，删除输入逻辑</span>
+    │   ├── ShopScene.ts / ResultScene.ts / BootScene.ts
+    └── <span class="new">input/</span>
+        └── <span class="new">InputHandler.ts</span>    <span class="tag new">新建</span>  <span style="color:#64748b">触摸/鼠标 → 调用 ChainSystem</span>
+</div>
+
+<!-- 数据流 -->
+<h2>🔄 运行时数据流</h2>
+<div class="flow">
+  <div class="node input">触摸输入</div>
+  <div class="arr">→</div>
+  <div class="node input">InputHandler</div>
+  <div class="arr">→</div>
+  <div class="node system">ChainSystem</div>
+  <div class="arr">→</div>
+  <div class="node data">World</div>
+</div>
+<div class="flow">
+  <div class="node data">World.update()</div>
+  <div class="arr">→</div>
+  <div class="node system">WaveManager</div>
+  <div class="arr">+</div>
+  <div class="node system">CombatSystem</div>
+  <div class="arr">+</div>
+  <div class="node system">IdleSystem</div>
+</div>
+<div class="flow">
+  <div class="node data">World.snapshot()</div>
+  <div class="arr">→</div>
+  <div class="node render">GameScene 渲染</div>
+</div>
+
+<!-- 各模块说明 -->
+<h2>🔧 各模块职责</h2>
+
+<div class="card slim-card">
+  <h4>World.ts <span class="tag slim">改造自 GameState</span></h4>
+  <p>只持有所有游戏数据（turrets/enemies/bullets/core/build/chain），在 <code>update()</code> 里依次调用各 System，不包含任何业务逻辑。</p>
+  <p><code>snapshot()</code> 返回 <strong>只读深拷贝</strong>，渲染层无法意外修改游戏状态。</p>
+</div>
+
+<div class="card new-card">
+  <h4>CombatSystem.ts <span class="tag new">新建</span></h4>
+  <p>从 GameState 拆出：炮塔基础攻击计时、子弹飞行更新、子弹与敌人碰撞、敌人到达核心伤害、壁垒碰撞、死亡清理。</p>
+  <p>依赖：<code>World</code> 数据引用，<code>GrowthSystem</code> 获取伤害倍率。</p>
+</div>
+
+<div class="card new-card">
+  <h4>ChainSystem.ts <span class="tag new">新建</span></h4>
+  <p>从 GameState 拆出：<code>beginChain()</code>、<code>addToChain()</code>、<code>releaseChain()</code>，控制 <code>timeScale</code> 实现子弹时刻，调用 FusionRules + SkillSystem 执行融合。</p>
+</div>
+
+<div class="card new-card">
+  <h4>DeploySystem.ts <span class="tag new">新建</span></h4>
+  <p>炮塔部署逻辑：计算部署位置、扣除资源（能量/金币）、创建 TurretData 并加入 World。预留"能量条恢复"接口，具体资源模型后续填入。</p>
+  <p>接口：<code>canDeploy(type, position): boolean</code> / <code>deploy(type, position): TurretData | null</code></p>
+</div>
+
+<div class="card new-card">
+  <h4>IdleSystem.ts <span class="tag new">新建</span></h4>
+  <p>从 GameState 拆出：挂机金币累积、自动连线（autoLink）、炮塔自动技能（autoSkill）。放置流升级直接影响此 System 行为。</p>
+</div>
+
+<div class="card new-card">
+  <h4>InputHandler.ts <span class="tag new">新建</span></h4>
+  <p>从 GameScene 拆出，注册 Phaser 触摸事件，识别按下/移动/抬起，计算触点是否命中炮塔，调用 <code>ChainSystem.beginChain/addToChain/releaseChain</code>。</p>
+  <p>迁移 Cocos 时只替换这一个文件的事件注册方式。</p>
+</div>
+
+<!-- snapshot 设计 -->
+<h2>📸 snapshot() 修复</h2>
+<div class="card">
+  <h4>问题：当前返回可变引用</h4>
+  <p>渲染层持有同一个数组引用，可能意外修改游戏数据，导致帧间状态污染。</p>
+</div>
+<div class="card new-card">
+  <h4>方案：Readonly 包装</h4>
+  <p>用 TypeScript <code>Readonly&lt;T&gt;</code> 和 <code>ReadonlyArray&lt;T&gt;</code> 包装返回值，编译期拦截写操作，运行时零开销（不做深拷贝，不影响性能）。</p>
+  <p>只有少数需要真正隔离的地方（如结算数据）才做深拷贝。</p>
+</div>
+
+<!-- DeploySystem 接口预留 -->
+<h2>🏗️ DeploySystem 接口设计</h2>
+<table>
+  <tr><th>方法</th><th>说明</th></tr>
+  <tr><td><code>canDeploy(type, x, y)</code></td><td>检查位置是否合法、资源是否足够</td></tr>
+  <tr><td><code>deploy(type, x, y)</code></td><td>创建炮塔，扣资源，返回 TurretData</td></tr>
+  <tr><td><code>recallTurret(id)</code></td><td>召回炮塔，部分返还资源（后续功能）</td></tr>
+  <tr><td><code>getValidPositions()</code></td><td>返回当前可用部署槽位（供 UI 展示）</td></tr>
+  <tr><td><code>update(deltaMs)</code></td><td>能量条恢复计时（具体模型后续填）</td></tr>
+</table>
+
+</body>
+</html>
