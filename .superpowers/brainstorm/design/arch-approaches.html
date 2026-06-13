@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>架构方案对比</title>
+<style>
+  body { background: #0f172a; color: #e2e8f0; font-family: -apple-system, sans-serif; padding: 16px; margin: 0; }
+  h1 { font-size: 20px; color: #f8fafc; margin-bottom: 4px; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 24px; }
+  .approach { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
+  .approach.recommended { border-color: #38bdf8; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .badge.rec { background: #0ea5e9; color: white; }
+  .badge.alt { background: #475569; color: #e2e8f0; }
+  h2 { font-size: 16px; margin: 4px 0 8px; color: #f1f5f9; }
+  .desc { font-size: 13px; color: #94a3b8; margin-bottom: 12px; line-height: 1.6; }
+  .box { background: #0f172a; border-radius: 8px; padding: 12px; font-size: 12px; font-family: monospace; margin-bottom: 12px; }
+  .box .dir { color: #38bdf8; }
+  .box .file { color: #e2e8f0; }
+  .box .new { color: #4ade80; }
+  .box .del { color: #f87171; text-decoration: line-through; }
+  .box .note { color: #fbbf24; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pros { background: #14532d22; border: 1px solid #166534; border-radius: 6px; padding: 10px; }
+  .cons { background: #7f1d1d22; border: 1px solid #7f1d1d; border-radius: 6px; padding: 10px; }
+  .pros h4 { color: #4ade80; font-size: 12px; margin: 0 0 6px; }
+  .cons h4 { color: #f87171; font-size: 12px; margin: 0 0 6px; }
+  ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.8; }
+  .pros ul { color: #86efac; }
+  .cons ul { color: #fca5a5; }
+  .divider { border: none; border-top: 1px solid #334155; margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<h1>架构重构方案对比</h1>
+<p class="sub">draw-and-blast · 全量重构 + DeploySystem 接入</p>
+
+<!-- 方案 A -->
+<div class="approach recommended">
+  <span class="badge rec">⭐ 推荐</span>
+  <h2>方案 A · System Registry（系统注册表）</h2>
+  <p class="desc">保留当前实体结构，把 GameState 的职责拆分给独立 System 类。GameState 退化为轻量协调器，只负责持有数据和调度各系统。</p>
+  <div class="box">
+<span class="dir">src/game/</span>
+├── types.ts
+├── constants.ts
+├── <span class="new">World.ts</span>          ← 原 GameState，只持有数据 + 协调系统
+├── entities/
+│   ├── Turret.ts / Enemy.ts / Bullet.ts / Core.ts
+├── systems/
+│   ├── WaveManager.ts
+│   ├── FusionRules.ts
+│   ├── GrowthSystem.ts
+│   ├── <span class="new">CombatSystem.ts</span>   ← 从 GameState 拆出：基础攻击、碰撞、清理
+│   ├── <span class="new">DeploySystem.ts</span>   ← 新增：炮塔部署逻辑
+│   └── <span class="new">ChainSystem.ts</span>    ← 从 GameState 拆出：连线 + 子弹时刻
+<span class="dir">src/phaser/</span>
+├── scenes/
+│   ├── GameScene.ts      ← 只负责渲染
+│   └── ...
+└── <span class="new">input/InputHandler.ts</span> ← 从 GameScene 拆出：触摸/鼠标输入
+  </div>
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>✅ 优点</h4>
+      <ul>
+        <li>对现有代码改动最小</li>
+        <li>每个 System 单一职责</li>
+        <li>DeploySystem 天然独立</li>
+        <li>易测试，易扩展流派</li>
+        <li>迁移 Cocos 只改渲染层</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>⚠️ 缺点</h4>
+      <ul>
+        <li>Systems 之间仍通过 World 共享数据</li>
+        <li>不如 ECS 纯粹</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 方案 B -->
+<div class="approach">
+  <span class="badge alt">方案 B</span>
+  <h2>ECS（实体组件系统）</h2>
+  <p class="desc">彻底 ECS 化：实体只是 ID，数据存在组件里，系统查询有特定组件的实体来处理。Unity/Cocos 现代引擎的底层思想。</p>
+  <div class="box">
+<span class="dir">src/game/</span>
+├── ecs/
+│   ├── <span class="new">World.ts</span>           ← 实体 ID 管理
+│   ├── <span class="new">Component.ts</span>       ← Position / Health / Turret / Enemy...
+│   └── <span class="new">System.ts</span>          ← 基类
+├── systems/
+│   ├── <span class="new">MovementSystem</span>
+│   ├── <span class="new">CombatSystem</span>
+│   ├── <span class="new">DeploySystem</span>
+│   └── ...
+  </div>
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>✅ 优点</h4>
+      <ul>
+        <li>架构最干净</li>
+        <li>扩展新组件/系统极方便</li>
+        <li>理论性能最好（缓存友好）</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>⚠️ 缺点</h4>
+      <ul>
+        <li>改动量极大，几乎重写</li>
+        <li>概念开销大，小游戏过度设计</li>
+        <li>TypeScript ECS 调试较复杂</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 方案 C -->
+<div class="approach">
+  <span class="badge alt">方案 C</span>
+  <h2>事件驱动架构</h2>
+  <p class="desc">引入 EventBus，系统之间通过事件通信而不直接引用。GameState 发射事件，各系统订阅自己关心的事件。</p>
+  <div class="box">
+<span class="dir">src/game/</span>
+├── <span class="new">EventBus.ts</span>         ← 全局事件总线
+├── systems/
+│   ├── CombatSystem.ts    ← 监听 EnemySpawned / BulletFired
+│   ├── DeploySystem.ts    ← 监听 TurretPlaced
+│   └── ...
+  </div>
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>✅ 优点</h4>
+      <ul>
+        <li>系统间完全解耦</li>
+        <li>容易加新系统不改现有代码</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>⚠️ 缺点</h4>
+      <ul>
+        <li>调试难（事件流难追踪）</li>
+        <li>对这规模的游戏过度设计</li>
+        <li>TypeScript 类型推导复杂</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+<p style="font-size:13px;color:#94a3b8;text-align:center">推荐方案 A：最务实，改动量最小，结构最清晰</p>
+
+</body>
+</html>
