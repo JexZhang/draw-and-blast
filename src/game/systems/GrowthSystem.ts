@@ -1,0 +1,110 @@
+import { PlayerBuild, UpgradeOption, UpgradeType, PlayStyle } from '@game/types'
+
+const UPGRADE_CATALOG: UpgradeOption[] = [
+  // ── 攻击流 ─────────────────────────────────────────────────────────────────
+  {
+    id: 'turret_damage_1', type: 'TurretDamage', name: '强化弹药',
+    description: '炮塔基础攻击伤害 +20%', cost: 30, level: 0, maxLevel: 5, style: 'Attack',
+  },
+  {
+    id: 'turret_cooldown_1', type: 'TurretCooldown', name: '高速充能',
+    description: '炮塔连线冷却时间 -15%', cost: 40, level: 0, maxLevel: 5, style: 'Attack',
+  },
+  // ── 防御流 ─────────────────────────────────────────────────────────────────
+  {
+    id: 'core_shield_1', type: 'CoreShield', name: '护盾强化',
+    description: '波次开始时为核心附加可再生护盾', cost: 35, level: 0, maxLevel: 3, style: 'Defense',
+  },
+  {
+    id: 'core_maxhp_1', type: 'CoreMaxHp', name: '核心加固',
+    description: '核心最大血量 +25', cost: 25, level: 0, maxLevel: 5, style: 'Defense',
+  },
+  {
+    id: 'wall_barrier_1', type: 'WallBarrier', name: '防御壁垒',
+    description: '在核心外围生成可被攻击的护墙', cost: 50, level: 0, maxLevel: 3, style: 'Defense',
+  },
+  {
+    id: 'slow_field_1', type: 'SlowField', name: '减速力场',
+    description: '核心周围生成减速力场', cost: 45, level: 0, maxLevel: 3, style: 'Defense',
+  },
+  {
+    id: 'thorns_1', type: 'Thorns', name: '荆棘护甲',
+    description: '怪物攻击核心时反弹 30% 伤害', cost: 40, level: 0, maxLevel: 3, style: 'Defense',
+  },
+  // ── 放置流 ─────────────────────────────────────────────────────────────────
+  {
+    id: 'auto_skill_1', type: 'TurretAutoSkill', name: '自动技能',
+    description: '炮塔定期自动释放小型技能', cost: 60, level: 0, maxLevel: 3, style: 'Idle',
+  },
+  {
+    id: 'auto_link_1', type: 'AutoLink', name: '自动连线',
+    description: '过载炮塔就绪时自动触发连线大招', cost: 80, level: 0, maxLevel: 1, style: 'Idle',
+  },
+  {
+    id: 'offline_income_1', type: 'OfflineIncome', name: '离线收益',
+    description: '离线期间积累金币（上限1小时）', cost: 50, level: 0, maxLevel: 1, style: 'Idle',
+  },
+]
+
+export function createPlayerBuild(): PlayerBuild {
+  return {
+    coins: 0,
+    upgrades: new Map(),
+    style: 'Attack',
+    autoLinkEnabled: false,
+  }
+}
+
+export function getUpgradeCatalog(): UpgradeOption[] {
+  return UPGRADE_CATALOG.map(u => ({ ...u }))
+}
+
+export function getUpgradeLevel(build: PlayerBuild, type: UpgradeType): number {
+  return build.upgrades.get(type) ?? 0
+}
+
+export function canAfford(build: PlayerBuild, option: UpgradeOption): boolean {
+  return build.coins >= option.cost
+}
+
+export function purchaseUpgrade(build: PlayerBuild, type: UpgradeType): boolean {
+  const option = UPGRADE_CATALOG.find(u => u.type === type)
+  if (!option) return false
+  const currentLevel = getUpgradeLevel(build, type)
+  if (currentLevel >= option.maxLevel) return false
+  if (!canAfford(build, option)) return false
+
+  build.coins -= option.cost
+  build.upgrades.set(type, currentLevel + 1)
+
+  if (type === 'AutoLink') build.autoLinkEnabled = true
+
+  // 自动判断当前主流派
+  build.style = detectStyle(build)
+  return true
+}
+
+export function addCoins(build: PlayerBuild, amount: number): void {
+  build.coins += amount
+}
+
+function detectStyle(build: PlayerBuild): PlayStyle {
+  const scores: Record<PlayStyle, number> = { Attack: 0, Defense: 0, Idle: 0 }
+  for (const [type, level] of build.upgrades) {
+    const option = UPGRADE_CATALOG.find(u => u.type === type)
+    if (option) scores[option.style] += level
+  }
+  const best = (Object.entries(scores) as [PlayStyle, number][])
+    .sort((a, b) => b[1] - a[1])[0][0]
+  return best
+}
+
+/** 攻击倍率（伤害系数） */
+export function damageMultiplier(build: PlayerBuild): number {
+  return 1 + getUpgradeLevel(build, 'TurretDamage') * 0.2
+}
+
+/** 冷却倍率（<1 = 冷却更短） */
+export function cooldownMultiplier(build: PlayerBuild): number {
+  return Math.max(0.3, 1 - getUpgradeLevel(build, 'TurretCooldown') * 0.15)
+}
