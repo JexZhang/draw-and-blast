@@ -56,6 +56,14 @@ export class World implements WorldData {
     this.combatSystem.update(deltaMs)
     this.idleSystem.update(deltaMs)
     this.deploySystem.update(deltaMs)
+    // 检查本波敌人是否全部消灭（spawn 队列已清空且场上无敌人）
+    if (
+      this.enemies.length === 0 &&
+      this.waveManager.isWaveActive() &&
+      !this.waveManager.isBetweenWave()
+    ) {
+      this.waveManager.notifyAllEnemiesDead()
+    }
     if (!isCoreAlive(this.core)) this.gameOver = true
   }
 
