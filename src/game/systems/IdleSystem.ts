@@ -1,0 +1,57 @@
+import { WorldData } from '@game/types'
+import { ChainSystem } from '@game/systems/ChainSystem'
+import { getUpgradeLevel, addCoins } from '@game/systems/GrowthSystem'
+import { isAutoSkillReady, resetAutoSkill, updateTurret } from '@game/entities/Turret'
+import { createBullet } from '@game/entities/Bullet'
+import { IDLE_COIN_PER_SEC, TURRET_AUTO_SKILL_INTERVAL_MS } from '@game/constants'
+
+export class IdleSystem {
+  private idleCoinAccum = 0
+
+  constructor(
+    private w: WorldData,
+    private chainSystem: ChainSystem,
+  ) {}
+
+  update(deltaMs: number): void {
+    this.accumulateIdleCoins(deltaMs)
+    this.tryAutoLink()
+    this.tryAutoSkills(deltaMs)
+  }
+
+  private accumulateIdleCoins(deltaMs: number): void {
+    if (getUpgradeLevel(this.w.build, 'OfflineIncome') === 0) return
+    this.idleCoinAccum += (deltaMs / 1000) * IDLE_COIN_PER_SEC
+    if (this.idleCoinAccum >= 1) {
+      const earned = Math.floor(this.idleCoinAccum)
+      addCoins(this.w.build, earned)
+      this.idleCoinAccum -= earned
+    }
+  }
+
+  private tryAutoLink(): void {
+    if (!this.w.build.autoLinkEnabled) return
+    if (this.w.chain.active) return
+    const overloaded = this.w.turrets.filter(t => t.state === 'overloaded')
+    if (overloaded.length < 2) return
+    this.chainSystem.beginChain()
+    for (const t of overloaded) this.chainSystem.addToChain(t.id)
+    this.chainSystem.releaseChain()
+  }
+
+  private tryAutoSkills(deltaMs: number): void {
+    if (getUpgradeLevel(this.w.build, 'TurretAutoSkill') === 0) return
+    for (const t of this.w.turrets) {
+      updateTurret(t, deltaMs)
+      if (isAutoSkillReady(t)) {
+        resetAutoSkill(t)
+        const target = this.w.enemies[0]
+        if (!target) continue
+        const skillType = t.type === 'FireRabbit' ? 'FireBall' : 'Lightning'
+        this.w.bullets.push(
+          createBullet(skillType, t.x, t.y, target.x, target.y, 0.5),
+        )
+      }
+    }
+  }
+}
