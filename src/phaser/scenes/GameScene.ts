@@ -1,90 +1,63 @@
+// src/phaser/scenes/GameScene.ts
 import Phaser from 'phaser'
-import { GameState } from '@game/GameState'
-import { TurretData, EnemyData, BulletData } from '@game/types'
+import { World } from '@game/World'
+import { TurretData, EnemyData, BulletData, GameSnapshot } from '@game/types'
 import { COLOR, CANVAS_WIDTH, CANVAS_HEIGHT, CORE_RADIUS } from '@game/constants'
+import { InputHandler } from '@phaser/input/InputHandler'
 
 export class GameScene extends Phaser.Scene {
-  private state!: GameState
+  private world!: World
+  private inputHandler!: InputHandler
   private gfx!: Phaser.GameObjects.Graphics
   private hudWave!: Phaser.GameObjects.Text
   private hudCoins!: Phaser.GameObjects.Text
   private hudHp!: Phaser.GameObjects.Text
   private hudBulletTime!: Phaser.GameObjects.Text
-
-  private pointerDown = false
   private kills = 0
 
   constructor() { super({ key: 'GameScene' }) }
 
   create(): void {
-    this.state = new GameState()
+    this.world = new World()
     this.kills = 0
+
+    this.inputHandler = new InputHandler(this, this.world, this.world.chainSystem)
+    this.inputHandler.register()
 
     this.gfx = this.add.graphics()
 
     // HUD
     const textStyle = { fontSize: '15px', color: '#ffffff', fontFamily: 'sans-serif' }
-    this.hudWave   = this.add.text(12, 12, '', textStyle)
-    this.hudCoins  = this.add.text(12, 34, '', textStyle)
-    this.hudHp     = this.add.text(12, 56, '', textStyle)
+    this.hudWave       = this.add.text(12, 12, '', textStyle)
+    this.hudCoins      = this.add.text(12, 34, '', textStyle)
+    this.hudHp         = this.add.text(12, 56, '', textStyle)
     this.hudBulletTime = this.add.text(CANVAS_WIDTH / 2, 28, '◉ 子弹时刻', {
       fontSize: '18px', color: '#ffff00', fontFamily: 'sans-serif', fontStyle: 'bold',
     }).setOrigin(0.5).setVisible(false)
 
-    this.setupInput()
-
     // 侦听波次结束，弹商店
-    this.state.waveManager.onWaveEnd = () => {
-      const snap = this.state.snapshot()
+    this.world.waveManager.onWaveEnd = () => {
+      const snap = this.world.snapshot()
       this.scene.launch('ShopScene', {
-        build: this.state.build,
+        build: this.world.build,
         wave: snap.wave,
         onClose: () => { /* 商店关闭后自动开始下波 */ },
       })
     }
   }
 
-  private setupInput(): void {
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.pointerDown = true
-      this.state.beginChain()
-      this.tryAddTurretAtPointer(p.x, p.y)
-    })
-
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!this.pointerDown) return
-      this.tryAddTurretAtPointer(p.x, p.y)
-    })
-
-    this.input.on('pointerup', () => {
-      this.pointerDown = false
-      this.state.releaseChain()
-    })
-  }
-
-  private tryAddTurretAtPointer(px: number, py: number): void {
-    const snap = this.state.snapshot()
-    for (const t of snap.turrets) {
-      if (t.state !== 'overloaded') continue
-      const dx = t.x - px
-      const dy = t.y - py
-      if (Math.sqrt(dx * dx + dy * dy) <= 36) {
-        this.state.addToChain(t.id)
-      }
-    }
-  }
-
   update(_time: number, delta: number): void {
-    const prevEnemyCount = this.state.enemies.length
-    this.state.update(delta)
-    const newEnemyCount = this.state.enemies.length
+    const prevEnemyCount = this.world.enemies.length
+    this.world.update(delta)
+    const newEnemyCount = this.world.enemies.length
     if (newEnemyCount < prevEnemyCount) {
       this.kills += prevEnemyCount - newEnemyCount
     }
 
-    if (this.state.isGameOver()) {
+    if (this.world.isGameOver()) {
+      this.inputHandler.destroy()
       this.scene.start('ResultScene', {
-        wave: this.state.snapshot().wave,
+        wave: this.world.snapshot().wave,
         kills: this.kills,
       })
       return
@@ -97,7 +70,7 @@ export class GameScene extends Phaser.Scene {
   private render(): void {
     const g = this.gfx
     g.clear()
-    const snap = this.state.snapshot()
+    const snap = this.world.snapshot()
 
     // 背景
     g.fillStyle(COLOR.BG)
@@ -130,8 +103,9 @@ export class GameScene extends Phaser.Scene {
     // 连线
     if (snap.chain.active && snap.chain.turretIds.length > 1) {
       g.lineStyle(3, COLOR.CHAIN_LINE, 0.85)
-      const pts = snap.chain.turretIds.map(id => snap.turrets.find(t => t.id === id)!)
-        .filter(Boolean)
+      const pts = snap.chain.turretIds
+        .map(id => snap.turrets.find(t => t.id === id))
+        .filter((t): t is TurretData => t !== undefined)
       for (let i = 0; i < pts.length - 1; i++) {
         g.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y)
       }
@@ -146,7 +120,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private drawCore(g: Phaser.GameObjects.Graphics, snap: ReturnType<GameState['snapshot']>): void {
+  private drawCore(g: Phaser.GameObjects.Graphics, snap: GameSnapshot): void {
     const hpRatio = snap.core.hp / snap.core.maxHp
     const color = hpRatio > 0.4 ? COLOR.CORE : COLOR.CORE_DAMAGED
     g.fillStyle(color, 1)
@@ -158,7 +132,11 @@ export class GameScene extends Phaser.Scene {
     g.fillRect(snap.core.x - 30, snap.core.y + CORE_RADIUS + 8, 60 * hpRatio, 6)
   }
 
-  private drawTurret(g: Phaser.GameObjects.Graphics, t: TurretData, inChain: boolean): void {
+  private drawTurret(
+    g: Phaser.GameObjects.Graphics,
+    t: TurretData,
+    inChain: boolean,
+  ): void {
     const base = t.type === 'FireRabbit' ? COLOR.TURRET_FIRE : COLOR.TURRET_LIGHTNING
     const overloaded = t.state === 'overloaded'
 
@@ -222,7 +200,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
-    const snap = this.state.snapshot()
+    const snap = this.world.snapshot()
     this.hudWave.setText(`波次：${snap.wave}`)
     this.hudCoins.setText(`金币：${snap.coins}`)
     this.hudHp.setText(`核心：${snap.core.hp} / ${snap.core.maxHp}`)
