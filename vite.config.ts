@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
 export default defineConfig({
   resolve: {
@@ -7,6 +8,7 @@ export default defineConfig({
       '@phaser': '/src/phaser',
     },
   },
+  plugins: [viteSingleFile()],
   build: {
     target: 'es2020',
   },
