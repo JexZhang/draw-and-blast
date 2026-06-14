@@ -26,7 +26,7 @@ export interface EnemyData {
   speed: number
   x: number
   y: number
-  angle: number
+  angle: number       // 朝向核心的角度（弧度）
   reward: number
 }
 
@@ -40,7 +40,7 @@ export interface BulletData {
   vx: number
   vy: number
   damage: number
-  piercing: boolean
+  piercing: boolean   // true = 闪电链跳跃，命中记录在 hitTargets 中
   hitTargets: Set<string>
   lifeMs: number
 }

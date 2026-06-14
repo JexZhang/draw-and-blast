@@ -41,7 +41,7 @@ export interface UpgradeOption {
 
 export interface PlayerBuild {
   coins: number
-  upgrades: Map<UpgradeType, number>
+  upgrades: Map<UpgradeType, number>  // type → 当前等级
   style: PlayStyle
   autoLinkEnabled: boolean
 }
