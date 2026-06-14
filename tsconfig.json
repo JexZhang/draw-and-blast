@@ -19,5 +19,5 @@
       "@phaser/*": ["./src/phaser/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "tests"]
 }
