@@ -35,8 +35,10 @@ export class GameScene extends Phaser.Scene {
       fontSize: '18px', color: '#ffff00', fontFamily: 'sans-serif', fontStyle: 'bold',
     }).setOrigin(0.5).setVisible(false)
 
-    // 侦听波次结束，弹商店
+    // 侦听波次结束：保留 World 内金币奖励，再弹出商店
+    const worldOnWaveEnd = this.world.waveManager.onWaveEnd
     this.world.waveManager.onWaveEnd = () => {
+      worldOnWaveEnd?.()                          // 先执行金币奖励（World constructor 设置的）
       const snap = this.world.snapshot()
       this.scene.launch('ShopScene', {
         build: this.world.build,
