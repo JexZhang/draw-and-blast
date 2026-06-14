@@ -1,7 +1,7 @@
 import { WorldData } from '@game/types'
 import { ChainSystem } from '@game/systems/ChainSystem'
 import { getUpgradeLevel, addCoins } from '@game/systems/GrowthSystem'
-import { isAutoSkillReady, resetAutoSkill, updateTurret } from '@game/entities/Turret'
+import { isAutoSkillReady, resetAutoSkill } from '@game/entities/Turret'
 import { createBullet } from '@game/entities/Bullet'
 import { IDLE_COIN_PER_SEC, TURRET_AUTO_SKILL_INTERVAL_MS } from '@game/constants'
 
@@ -42,7 +42,9 @@ export class IdleSystem {
   private tryAutoSkills(deltaMs: number): void {
     if (getUpgradeLevel(this.w.build, 'TurretAutoSkill') === 0) return
     for (const t of this.w.turrets) {
-      updateTurret(t, deltaMs)
+      // Advance autoSkillElapsedMs here; CombatSystem handles cooldownElapsedMs via updateTurret.
+      // We do NOT call updateTurret() to avoid double-advancing the timer when both systems run.
+      t.autoSkillElapsedMs += deltaMs
       if (isAutoSkillReady(t)) {
         resetAutoSkill(t)
         const target = this.w.enemies[0]

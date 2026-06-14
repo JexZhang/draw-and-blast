@@ -37,8 +37,8 @@ export function updateTurret(turret: TurretData, deltaMs: number): void {
       turret.cooldownElapsedMs = 0
     }
   }
-
-  turret.autoSkillElapsedMs += deltaMs
+  // autoSkillElapsedMs is managed exclusively by IdleSystem to avoid double-update
+  // when CombatSystem and IdleSystem both run in the same World.update() tick.
 }
 
 export function startCooldown(turret: TurretData): void {
