@@ -38,7 +38,7 @@ export class CombatSystem {
         this.attackTimers.set(turret.id, elapsed)
         continue
       }
-      this.attackTimers.set(turret.id, 0)
+      this.attackTimers.set(turret.id, elapsed - TURRET_ATTACK_INTERVAL_MS)
 
       const target = this.w.enemies
         .filter(e => dist(e.x, e.y, turret.x, turret.y) <= TURRET_ATTACK_RANGE)
@@ -69,7 +69,10 @@ export class CombatSystem {
         if (dist(bullet.x, bullet.y, enemy.x, enemy.y) <= 18) {
           damageEnemy(enemy, bullet.damage)
           bullet.hitTargets.add(enemy.id)
-          if (!bullet.piercing) bullet.lifeMs = 0
+          if (!bullet.piercing) {
+            bullet.lifeMs = 0
+            break
+          }
         }
       }
     }
@@ -77,6 +80,7 @@ export class CombatSystem {
 
   private checkEnemyCoreCollisions(): void {
     for (const enemy of this.w.enemies) {
+      if (isEnemyDead(enemy)) continue
       if (distanceToCore(enemy) <= CORE_RADIUS + 12) {
         damageCore(this.w.core, ENEMY_CORE_DAMAGE)
         enemy.hp = 0
@@ -86,6 +90,7 @@ export class CombatSystem {
 
   private checkEnemyBarrierCollisions(): void {
     for (const enemy of this.w.enemies) {
+      if (isEnemyDead(enemy)) continue
       for (const barrier of this.w.barriers) {
         if (dist(enemy.x, enemy.y, barrier.x, barrier.y) <= 20) {
           enemy.hp = 0
