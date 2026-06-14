@@ -3,7 +3,7 @@ import { ChainSystem } from '@game/systems/ChainSystem'
 import { getUpgradeLevel, addCoins } from '@game/systems/GrowthSystem'
 import { isAutoSkillReady, resetAutoSkill } from '@game/entities/Turret'
 import { createBullet } from '@game/entities/Bullet'
-import { IDLE_COIN_PER_SEC, TURRET_AUTO_SKILL_INTERVAL_MS } from '@game/constants'
+import { IDLE_COIN_PER_SEC } from '@game/constants'
 
 export class IdleSystem {
   private idleCoinAccum = 0

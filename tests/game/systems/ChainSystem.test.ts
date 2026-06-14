@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { ChainSystem } from '@game/systems/ChainSystem'
 import { makeTestWorld, makeEnemy } from '../../helpers'
-import { TIME_SCALE_BULLET_TIME, TIME_SCALE_NORMAL, TURRET_COOLDOWN_MS } from '@game/constants'
+import { TIME_SCALE_BULLET_TIME, TIME_SCALE_NORMAL } from '@game/constants'
 import { WorldData } from '@game/types'
 
 describe('ChainSystem', () => {

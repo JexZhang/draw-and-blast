@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { CombatSystem } from '@game/systems/CombatSystem'
 import { makeTestWorld, makeEnemy, makeBullet } from '../../helpers'
 import {
-  TURRET_ATTACK_INTERVAL_MS, TURRET_ATTACK_RANGE,
-  CORE_X, CORE_Y, CORE_RADIUS,
+  TURRET_ATTACK_INTERVAL_MS,
+  CORE_X, CORE_Y,
 } from '@game/constants'
 import { WorldData } from '@game/types'
 
