@@ -1,0 +1,79 @@
+// src/game/World.ts
+import {
+  TurretData, EnemyData, BulletData, CoreData,
+  ChainData, BarrierData, SlowFieldData, PlayerBuild,
+  GameSnapshot, WorldData,
+} from '@game/types'
+import { createCore, isCoreAlive } from '@game/entities/Core'
+import { createEnemy } from '@game/entities/Enemy'
+import { addCoins, createPlayerBuild } from '@game/systems/GrowthSystem'
+import { WaveManager } from '@game/systems/WaveManager'
+import { CombatSystem } from '@game/systems/CombatSystem'
+import { ChainSystem } from '@game/systems/ChainSystem'
+import { DeploySystem } from '@game/systems/DeploySystem'
+import { IdleSystem } from '@game/systems/IdleSystem'
+import { TIME_SCALE_NORMAL } from '@game/constants'
+
+export class World implements WorldData {
+  turrets: TurretData[] = []
+  enemies: EnemyData[] = []
+  bullets: BulletData[] = []
+  core: CoreData = createCore()
+  chain: ChainData = { turretIds: [], active: false }
+  barriers: BarrierData[] = []
+  slowFields: SlowFieldData[] = []
+  build: PlayerBuild = createPlayerBuild()
+  timeScale = TIME_SCALE_NORMAL
+
+  readonly waveManager: WaveManager
+  readonly chainSystem: ChainSystem
+  private readonly combatSystem: CombatSystem
+  private readonly deploySystem: DeploySystem
+  private readonly idleSystem: IdleSystem
+  private gameOver = false
+
+  constructor() {
+    this.waveManager = new WaveManager()
+    this.combatSystem = new CombatSystem(this)
+    this.chainSystem = new ChainSystem(this)
+    this.deploySystem = new DeploySystem(this)
+    this.idleSystem = new IdleSystem(this, this.chainSystem)
+
+    this.waveManager.onSpawnEnemy = (type) => {
+      this.enemies.push(createEnemy(type))
+    }
+    this.waveManager.onWaveEnd = () => {
+      addCoins(this.build, this.waveManager.currentWave() * 10)
+    }
+
+    this.deploySystem.initDefaultTurrets()
+    this.waveManager.forceStartFirst()
+  }
+
+  update(deltaMs: number): void {
+    if (this.gameOver) return
+    this.waveManager.update(deltaMs)
+    this.combatSystem.update(deltaMs)
+    this.idleSystem.update(deltaMs)
+    this.deploySystem.update(deltaMs)
+    if (!isCoreAlive(this.core)) this.gameOver = true
+  }
+
+  isGameOver(): boolean { return this.gameOver }
+
+  snapshot(): GameSnapshot {
+    return {
+      turrets: this.turrets,
+      enemies: this.enemies,
+      bullets: this.bullets,
+      core: this.core,
+      chain: this.chain,
+      barriers: this.barriers,
+      slowFields: this.slowFields,
+      wave: this.waveManager.currentWave(),
+      coins: this.build.coins,
+      timeScale: this.timeScale,
+      gameOver: this.gameOver,
+    }
+  }
+}
