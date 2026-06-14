@@ -1,0 +1,71 @@
+// src/game/types/entities.ts
+
+export type TurretType = 'FireRabbit' | 'LightningDeer'
+export type TurretState = 'overloaded' | 'cooling'
+
+export interface TurretData {
+  id: string
+  type: TurretType
+  state: TurretState
+  cooldownMs: number
+  cooldownElapsedMs: number
+  x: number
+  y: number
+  level: number
+  autoSkillCooldownMs: number
+  autoSkillElapsedMs: number
+}
+
+export type EnemyType = 'Normal' | 'Fast' | 'Tank'
+
+export interface EnemyData {
+  id: string
+  type: EnemyType
+  hp: number
+  maxHp: number
+  speed: number
+  x: number
+  y: number
+  angle: number
+  reward: number
+}
+
+export type SkillType = 'FireBall' | 'Lightning' | 'FusionOverloadBlast'
+
+export interface BulletData {
+  id: string
+  skillType: SkillType
+  x: number
+  y: number
+  vx: number
+  vy: number
+  damage: number
+  piercing: boolean
+  hitTargets: Set<string>
+  lifeMs: number
+}
+
+export interface CoreData {
+  hp: number
+  maxHp: number
+  x: number
+  y: number
+  radius: number
+}
+
+export interface BarrierData {
+  id: string
+  x: number
+  y: number
+  angle: number
+  hp: number
+  maxHp: number
+}
+
+export interface SlowFieldData {
+  id: string
+  x: number
+  y: number
+  radius: number
+  slowFactor: number
+}
