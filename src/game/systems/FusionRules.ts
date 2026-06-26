@@ -1,58 +1,52 @@
 import { TurretType, FusionResult, SkillType } from '@game/types'
 import {
-  SKILL_BASE_DAMAGE,
-  FIREBALL_AOE_RADIUS,
-  LIGHTNING_CHAIN_COUNT,
-  FUSION_AOE_RADIUS,
-  FUSION_CHAIN_COUNT,
+  FIRE_FUSION_DMG, LIGHTNING_FUSION_DMG, FROST_FUSION_DMG,
+  FIREBALL_AOE_RADIUS, LIGHTNING_CHAIN_COUNT,
+  FROST_SLOW_FACTOR, FROST_SLOW_DURATION_MS, FROST_SLOW_FACTOR_PER_EXTRA,
 } from '@game/constants'
 
-function countTypes(types: TurretType[]): { fire: number; lightning: number } {
+function counts(types: TurretType[]): { f: number; l: number; c: number } {
   return {
-    fire: types.filter(t => t === 'FireRabbit').length,
-    lightning: types.filter(t => t === 'LightningDeer').length,
+    f: types.filter(t => t === 'FireRabbit').length,
+    l: types.filter(t => t === 'LightningDeer').length,
+    c: types.filter(t => t === 'FrostPenguin').length,
   }
 }
 
+function pickVisual(f: number, l: number, c: number): SkillType {
+  const elements = [f > 0, l > 0, c > 0].filter(Boolean).length
+  if (elements > 1) return 'FusionOverloadBlast'
+  if (f > 0) return 'FireBall'
+  if (l > 0) return 'Lightning'
+  return 'Frost'
+}
+
+function buildDescription(f: number, l: number, c: number): string {
+  const parts: string[] = []
+  if (f > 0) parts.push(`火×${f}`)
+  if (l > 0) parts.push(`电×${l}`)
+  if (c > 0) parts.push(`冰×${c}`)
+  return parts.join(' ')
+}
+
 export function resolveFusion(turretTypes: TurretType[]): FusionResult {
-  const { fire, lightning } = countTypes(turretTypes)
-  const total = turretTypes.length
+  const { f, l, c } = counts(turretTypes)
 
-  if (lightning === 0) {
-    // 纯火球链：范围爆炸，连线越多伤害越高
-    return {
-      visual: 'FireBall' as SkillType,
-      damage: SKILL_BASE_DAMAGE.FireBall * total,
-      aoeRadius: FIREBALL_AOE_RADIUS + (total - 1) * 15,
-      chainCount: 0,
-      slowFactor: 1,
-      slowDurationMs: 0,
-      description: `火球爆炸 ×${total}`,
-    }
-  }
+  const damage = f * FIRE_FUSION_DMG + l * LIGHTNING_FUSION_DMG + c * FROST_FUSION_DMG
+  const aoeRadius = f > 0 ? FIREBALL_AOE_RADIUS + (f - 1) * 15 : 0
+  const chainCount = l > 0 ? LIGHTNING_CHAIN_COUNT + (l - 1) * 2 : 0
+  const slowFactor = c > 0
+    ? Math.max(0.2, FROST_SLOW_FACTOR - (c - 1) * FROST_SLOW_FACTOR_PER_EXTRA)
+    : 1
+  const slowDurationMs = c > 0 ? FROST_SLOW_DURATION_MS + (c - 1) * 400 : 0
 
-  if (fire === 0) {
-    // 纯闪电链：多目标连锁
-    return {
-      visual: 'Lightning' as SkillType,
-      damage: SKILL_BASE_DAMAGE.Lightning * total,
-      aoeRadius: 0,
-      chainCount: LIGHTNING_CHAIN_COUNT + (total - 1) * 2,
-      slowFactor: 1,
-      slowDurationMs: 0,
-      description: `链式闪电 ×${total}`,
-    }
-  }
-
-  // 火 + 电融合：过载电爆
-  const dominantFire = fire >= lightning
   return {
-    visual: 'FusionOverloadBlast' as SkillType,
-    damage: SKILL_BASE_DAMAGE.FusionOverloadBlast * total * (dominantFire ? 1.2 : 1),
-    aoeRadius: FUSION_AOE_RADIUS + fire * 10,
-    chainCount: FUSION_CHAIN_COUNT + lightning * 2,
-    slowFactor: 1,
-    slowDurationMs: 0,
-    description: `过载电爆：范围 + 连锁 (火×${fire} 电×${lightning})`,
+    visual: pickVisual(f, l, c),
+    damage,
+    aoeRadius,
+    chainCount,
+    slowFactor,
+    slowDurationMs,
+    description: buildDescription(f, l, c),
   }
 }

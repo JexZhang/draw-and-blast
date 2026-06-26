@@ -1,6 +1,6 @@
 import { EnemyData, BulletData, TurretData, FusionResult } from '@game/types'
 import { createBullet } from '@game/entities/Bullet'
-import { damageEnemy } from '@game/entities/Enemy'
+import { damageEnemy, applySlow } from '@game/entities/Enemy'
 import { CORE_X, CORE_Y } from '@game/constants'
 
 /** 执行融合结果：向最近敌人发射子弹并处理 AOE / 链式效果 */
@@ -16,7 +16,6 @@ export function executeFusion(
   const originX = centroidX(originTurrets)
   const originY = centroidY(originTurrets)
 
-  // 取最近目标
   const target = nearestEnemy(enemies, originX, originY)
   if (!target) return
 
@@ -26,18 +25,29 @@ export function executeFusion(
     originY,
     target.x,
     target.y,
-    fusion.damage / 40 * damageMultiplier, // 归一化为倍率
+    fusion.damage / 40 * damageMultiplier,
   )
   bullet.damage = fusion.damage * damageMultiplier
 
-  // AOE 即时伤害（爆炸类直接算，不等子弹飞到）
+  // AoE 即时伤害 + 减速
   if (fusion.aoeRadius > 0) {
-    applyAoe(enemies, originX, originY, fusion.aoeRadius, fusion.damage * damageMultiplier)
+    applyAoe(
+      enemies, originX, originY, fusion.aoeRadius,
+      fusion.damage * damageMultiplier, fusion,
+    )
   }
 
-  // 链式跳跃伤害
+  // 链式跳跃伤害 + 减速
   if (fusion.chainCount > 0) {
-    applyChain(enemies, target, fusion.chainCount, fusion.damage * damageMultiplier * 0.6)
+    applyChain(
+      enemies, target, fusion.chainCount,
+      fusion.damage * damageMultiplier * 0.6, fusion,
+    )
+  }
+
+  // 纯冰（无 AoE 无链）时，对最近目标周围施加减速
+  if (fusion.slowDurationMs > 0 && fusion.aoeRadius === 0 && fusion.chainCount === 0) {
+    applyAoe(enemies, target.x, target.y, 90, 0, fusion)
   }
 
   bullets.push(bullet)
@@ -49,12 +59,14 @@ function applyAoe(
   cy: number,
   radius: number,
   damage: number,
+  fusion: FusionResult,
 ): void {
   for (const e of enemies) {
     const dx = e.x - cx
     const dy = e.y - cy
     if (Math.sqrt(dx * dx + dy * dy) <= radius) {
-      damageEnemy(e, damage)
+      if (damage > 0) damageEnemy(e, damage)
+      if (fusion.slowDurationMs > 0) applySlow(e, fusion.slowFactor, fusion.slowDurationMs)
     }
   }
 }
@@ -64,6 +76,7 @@ function applyChain(
   start: EnemyData,
   maxJumps: number,
   damage: number,
+  fusion: FusionResult,
 ): void {
   const hit = new Set<string>([start.id])
   let current = start
@@ -71,6 +84,7 @@ function applyChain(
     const next = nearestEnemyExcluding(enemies, current.x, current.y, hit)
     if (!next) break
     damageEnemy(next, damage * (0.8 ** i))
+    if (fusion.slowDurationMs > 0) applySlow(next, fusion.slowFactor, fusion.slowDurationMs)
     hit.add(next.id)
     current = next
   }
