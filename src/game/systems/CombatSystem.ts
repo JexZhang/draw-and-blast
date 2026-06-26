@@ -1,12 +1,12 @@
 import { WorldData } from '@game/types'
 import { createBullet, updateBullet, isBulletExpired } from '@game/entities/Bullet'
 import { updateTurret } from '@game/entities/Turret'
-import { damageEnemy, isEnemyDead, distanceToCore } from '@game/entities/Enemy'
+import { damageEnemy, isEnemyDead, distanceToCore, applySlow } from '@game/entities/Enemy'
 import { damageCore } from '@game/entities/Core'
 import { addCoins, damageMultiplier } from '@game/systems/GrowthSystem'
 import {
   TURRET_ATTACK_INTERVAL_MS, TURRET_ATTACK_RANGE,
-  CORE_RADIUS,
+  CORE_RADIUS, FROST_SLOW_FACTOR, FROST_SLOW_DURATION_MS,
 } from '@game/constants'
 
 const ENEMY_CORE_DAMAGE = 10
@@ -48,7 +48,9 @@ export class CombatSystem {
 
       if (!target) continue
 
-      const skillType = turret.type === 'FireRabbit' ? 'FireBall' : 'Lightning'
+      const skillType =
+        turret.type === 'FireRabbit' ? 'FireBall' :
+        turret.type === 'FrostPenguin' ? 'Frost' : 'Lightning'
       const dmgMult = damageMultiplier(this.w.build)
       this.w.bullets.push(
         createBullet(skillType, turret.x, turret.y, target.x, target.y, dmgMult),
@@ -68,6 +70,9 @@ export class CombatSystem {
         if (bullet.hitTargets.has(enemy.id)) continue
         if (dist(bullet.x, bullet.y, enemy.x, enemy.y) <= 18) {
           damageEnemy(enemy, bullet.damage)
+          if (bullet.skillType === 'Frost') {
+            applySlow(enemy, FROST_SLOW_FACTOR, FROST_SLOW_DURATION_MS)
+          }
           bullet.hitTargets.add(enemy.id)
           if (!bullet.piercing) {
             bullet.lifeMs = 0

@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { CombatSystem } from '@game/systems/CombatSystem'
-import { makeTestWorld, makeEnemy, makeBullet } from '../../helpers'
+import { makeTestWorld, makeEnemy, makeBullet, makeTurret } from '../../helpers'
 import {
   TURRET_ATTACK_INTERVAL_MS,
   CORE_X, CORE_Y,
+  FROST_SLOW_FACTOR,
 } from '@game/constants'
 import { WorldData } from '@game/types'
 
@@ -86,5 +87,22 @@ describe('CombatSystem', () => {
     world.enemies = [makeEnemy({ x: t.x + 20, y: t.y })]
     combat.update(TURRET_ATTACK_INTERVAL_MS + 1)
     expect(world.bullets[0].skillType).toBe('Lightning')
+  })
+
+  it('FrostPenguin fires Frost bullets', () => {
+    const t = makeTurret({ type: 'FrostPenguin' })
+    world.turrets = [t]
+    world.enemies = [makeEnemy({ x: t.x + 20, y: t.y })]
+    combat.update(1300) // > TURRET_ATTACK_INTERVAL_MS
+    expect(world.bullets[0].skillType).toBe('Frost')
+  })
+
+  it('a Frost bullet slows the enemy it hits', () => {
+    const enemy = makeEnemy({ x: 200, y: 200 })
+    world.enemies = [enemy]
+    world.bullets = [makeBullet({ skillType: 'Frost', x: 200, y: 200, damage: 5 })]
+    combat.update(0)
+    expect(enemy.slowFactor).toBeLessThanOrEqual(FROST_SLOW_FACTOR)
+    expect(enemy.slowRemainingMs).toBeGreaterThan(0)
   })
 })
