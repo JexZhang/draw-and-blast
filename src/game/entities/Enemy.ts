@@ -16,6 +16,8 @@ export function createEnemy(type: EnemyType): EnemyData {
     y,
     angle,
     reward: stats.reward,
+    slowFactor: 1,
+    slowRemainingMs: 0,
   }
 }
 

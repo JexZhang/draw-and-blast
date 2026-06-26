@@ -21,7 +21,7 @@ export function executeFusion(
   if (!target) return
 
   const bullet = createBullet(
-    fusion.skillType,
+    fusion.visual,
     originX,
     originY,
     target.x,

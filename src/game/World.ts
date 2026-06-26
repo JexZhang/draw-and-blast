@@ -12,7 +12,7 @@ import { CombatSystem } from '@game/systems/CombatSystem'
 import { ChainSystem } from '@game/systems/ChainSystem'
 import { DeploySystem } from '@game/systems/DeploySystem'
 import { IdleSystem } from '@game/systems/IdleSystem'
-import { TIME_SCALE_NORMAL } from '@game/constants'
+import { TIME_SCALE_NORMAL, CAMPAIGN_LENGTH } from '@game/constants'
 
 export class World implements WorldData {
   turrets: TurretData[] = []
@@ -82,6 +82,9 @@ export class World implements WorldData {
       coins: this.build.coins,
       timeScale: this.timeScale,
       gameOver: this.gameOver,
+      victory: false,
+      mode: 'endless',
+      campaignLength: CAMPAIGN_LENGTH,
     }
   }
 }

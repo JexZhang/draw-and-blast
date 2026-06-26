@@ -1,6 +1,6 @@
 // src/game/types/entities.ts
 
-export type TurretType = 'FireRabbit' | 'LightningDeer'
+export type TurretType = 'FireRabbit' | 'LightningDeer' | 'FrostPenguin'
 export type TurretState = 'overloaded' | 'cooling'
 
 export interface TurretData {
@@ -28,9 +28,11 @@ export interface EnemyData {
   y: number
   angle: number       // 朝向核心的角度（弧度）
   reward: number
+  slowFactor: number       // 当前生效减速因子，1 = 不减速
+  slowRemainingMs: number  // 计时减速剩余时长（冰命中）
 }
 
-export type SkillType = 'FireBall' | 'Lightning' | 'FusionOverloadBlast'
+export type SkillType = 'FireBall' | 'Lightning' | 'Frost' | 'FusionOverloadBlast'
 
 export interface BulletData {
   id: string
@@ -51,6 +53,8 @@ export interface CoreData {
   x: number
   y: number
   radius: number
+  shield: number
+  shieldMax: number
 }
 
 export interface BarrierData {

@@ -7,10 +7,12 @@ export interface ChainData {
 }
 
 export interface FusionResult {
-  skillType: SkillType
+  visual: SkillType          // 用于渲染的弹种配色
   damage: number
   aoeRadius: number
   chainCount: number
+  slowFactor: number         // 1 = 无减速
+  slowDurationMs: number     // 0 = 无减速
   description: string
 }
 
@@ -51,3 +53,5 @@ export interface WaveConfig {
   enemies: Array<{ type: EnemyType; count: number; intervalMs: number }>
   rewardCoins: number
 }
+
+export type GameMode = 'campaign' | 'endless'

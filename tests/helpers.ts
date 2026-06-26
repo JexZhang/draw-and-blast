@@ -35,6 +35,8 @@ export function makeEnemy(overrides: Partial<EnemyData> = {}): EnemyData {
     y: 0,
     angle: 0,
     reward: 5,
+    slowFactor: 1,
+    slowRemainingMs: 0,
     ...overrides,
   }
 }

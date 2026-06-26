@@ -192,9 +192,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawBullet(g: Phaser.GameObjects.Graphics, b: BulletData): void {
-    const colors = {
+    const colors: Record<string, number> = {
       FireBall: COLOR.BULLET_FIRE,
       Lightning: COLOR.BULLET_LIGHTNING,
+      Frost: COLOR.BULLET_FROST,
       FusionOverloadBlast: COLOR.BULLET_FUSION,
     }
     g.fillStyle(colors[b.skillType])

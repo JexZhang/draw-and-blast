@@ -3,7 +3,7 @@ import type {
   TurretData, EnemyData, BulletData, CoreData,
   BarrierData, SlowFieldData,
 } from './entities'
-import type { ChainData, PlayerBuild } from './systems'
+import type { ChainData, PlayerBuild, GameMode } from './systems'
 
 /** System 通过此接口操作世界数据，避免与 World 类循环依赖 */
 export interface WorldData {
@@ -31,4 +31,7 @@ export interface GameSnapshot {
   readonly coins: number
   readonly timeScale: number
   readonly gameOver: boolean
+  readonly victory: boolean
+  readonly mode: GameMode
+  readonly campaignLength: number
 }

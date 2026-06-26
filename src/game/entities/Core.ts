@@ -8,6 +8,8 @@ export function createCore(): CoreData {
     x: CORE_X,
     y: CORE_Y,
     radius: CORE_RADIUS,
+    shield: 0,
+    shieldMax: 0,
   }
 }
 
