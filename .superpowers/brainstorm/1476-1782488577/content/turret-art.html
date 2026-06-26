@@ -1,0 +1,55 @@
+<h2>炮塔（小动物）的美术来源</h2>
+<p class="subtitle">animal-island 库里没有角色图，只有 11 个 UI 图标。所以炮塔长相要选一条来源。下面是同一只「火球兔 / 闪电鹿」在三种方案下的样子。点一个你倾向的。</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="emoji" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffdf0;display:flex;gap:14px;align-items:center;justify-content:center;padding:20px 0;">
+      <div style="width:60px;height:60px;border-radius:42%;background:#f5b36a;border:3px solid #d48a3a;box-shadow:0 0 0 5px rgba(245,179,106,0.3);display:flex;align-items:center;justify-content:center;font-size:30px;">🐰</div>
+      <div style="width:60px;height:60px;border-radius:42%;background:#9bd7f4;border:3px solid #5aa8d4;display:flex;align-items:center;justify-content:center;font-size:30px;">🦌</div>
+    </div>
+    <div class="card-body">
+      <h3>A · Emoji 表情</h3>
+      <p>用系统 emoji 当脸（🐰⚡🦌），叠在动森风圆形底座上。<b>零成本、零授权、立刻能上</b>，casual 小游戏里很常见。缺点：各平台 emoji 长得略有差异，没法做攻击动画。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="drawn" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffdf0;display:flex;gap:14px;align-items:center;justify-content:center;padding:20px 0;">
+      <!-- drawn rabbit -->
+      <div style="position:relative;width:60px;height:60px;">
+        <div style="position:absolute;left:14px;top:-6px;width:9px;height:22px;background:#f5b36a;border:2px solid #d48a3a;border-radius:6px;"></div>
+        <div style="position:absolute;left:32px;top:-6px;width:9px;height:22px;background:#f5b36a;border:2px solid #d48a3a;border-radius:6px;"></div>
+        <div style="position:absolute;inset:0;top:10px;border-radius:46%;background:#f5b36a;border:3px solid #d48a3a;"></div>
+        <div style="position:absolute;left:18px;top:28px;width:6px;height:6px;border-radius:50%;background:#4a3320;"></div>
+        <div style="position:absolute;left:34px;top:28px;width:6px;height:6px;border-radius:50%;background:#4a3320;"></div>
+      </div>
+      <!-- drawn deer -->
+      <div style="position:relative;width:60px;height:60px;">
+        <div style="position:absolute;left:12px;top:-4px;width:14px;height:10px;border-top:3px solid #5aa8d4;border-left:3px solid #5aa8d4;border-radius:4px;"></div>
+        <div style="position:absolute;right:12px;top:-4px;width:14px;height:10px;border-top:3px solid #5aa8d4;border-right:3px solid #5aa8d4;border-radius:4px;"></div>
+        <div style="position:absolute;inset:0;top:10px;border-radius:46%;background:#9bd7f4;border:3px solid #5aa8d4;"></div>
+        <div style="position:absolute;left:18px;top:28px;width:6px;height:6px;border-radius:50%;background:#28506a;"></div>
+        <div style="position:absolute;left:34px;top:28px;width:6px;height:6px;border-radius:50%;background:#28506a;"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · 引擎绘制（色块+简笔脸）</h3>
+      <p>用 Phaser 图形 API 画圆底座 + 耳朵/角 + 眼睛。<b>零外部资源、完全跟随主题配色、可随状态变色发光、能做简单挤压动画</b>。缺点：精致度有限，做不出贴图级质感。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="sprite" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffdf0;display:flex;gap:14px;align-items:center;justify-content:center;padding:20px 0;">
+      <div style="width:60px;height:60px;border-radius:14px;background:repeating-linear-gradient(45deg,#eadfc4,#eadfc4 6px,#e0d2b0 6px,#e0d2b0 12px);border:2px dashed #c4b89e;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a7a55;text-align:center;">PNG<br>立绘</div>
+      <div style="width:60px;height:60px;border-radius:14px;background:repeating-linear-gradient(45deg,#eadfc4,#eadfc4 6px,#e0d2b0 6px,#e0d2b0 12px);border:2px dashed #c4b89e;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a7a55;text-align:center;">PNG<br>立绘</div>
+    </div>
+    <div class="card-body">
+      <h3>C · 真实精灵图（AI 生成 / 免费素材包）</h3>
+      <p>找/生成成套的卡通动物贴图（如 Kenney 免费包，或 AI 出图）。<b>最好看、可做帧动画</b>。缺点：要建一条素材管线、注意授权（商用）、出图调风格要时间，会拖慢「先能玩」这个目标。</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px;">我的建议：<b>先选 A 或 B 把游戏跑通能玩</b>，代码里把炮塔渲染抽成一个可替换的函数，之后想换成 C 的贴图随时无痛替换。你更想要哪种当下的观感？</p>
