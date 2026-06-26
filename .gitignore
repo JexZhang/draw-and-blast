@@ -1,3 +1,6 @@
 node_modules/
 # dist/ is tracked so demo HTML is accessible via GitHub Raw
 .DS_Store
+
+# brainstorming scratch
+.superpowers/
