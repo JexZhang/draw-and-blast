@@ -35,8 +35,32 @@ function randomSpawnPosition(): { x: number; y: number; angle: number } {
   return { x, y, angle }
 }
 
-export function updateEnemy(enemy: EnemyData, deltaMs: number, timeScale: number): void {
-  const dt = (deltaMs / 1000) * timeScale
+export function applySlow(enemy: EnemyData, factor: number, durationMs: number): void {
+  // 取更强的减速（更小的 factor），并刷新/延长时长
+  if (enemy.slowRemainingMs <= 0 || factor < enemy.slowFactor) {
+    enemy.slowFactor = factor
+  }
+  enemy.slowRemainingMs = Math.max(enemy.slowRemainingMs, durationMs)
+}
+
+export function updateEnemy(
+  enemy: EnemyData,
+  deltaMs: number,
+  timeScale: number,
+  fieldSlowFactor = 1,
+): void {
+  // 计时减速结算
+  let timedFactor = 1
+  if (enemy.slowRemainingMs > 0) {
+    timedFactor = enemy.slowFactor
+    enemy.slowRemainingMs -= deltaMs * timeScale
+    if (enemy.slowRemainingMs <= 0) {
+      enemy.slowRemainingMs = 0
+      enemy.slowFactor = 1
+    }
+  }
+  const factor = Math.min(timedFactor, fieldSlowFactor)
+  const dt = (deltaMs / 1000) * timeScale * factor
   enemy.x += Math.cos(enemy.angle) * enemy.speed * dt
   enemy.y += Math.sin(enemy.angle) * enemy.speed * dt
   // 重新对准中心（敌人直线冲向核心）

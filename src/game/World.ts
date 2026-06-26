@@ -12,6 +12,7 @@ import { CombatSystem } from '@game/systems/CombatSystem'
 import { ChainSystem } from '@game/systems/ChainSystem'
 import { DeploySystem } from '@game/systems/DeploySystem'
 import { IdleSystem } from '@game/systems/IdleSystem'
+import { MovementSystem } from '@game/systems/MovementSystem'
 import { TIME_SCALE_NORMAL, CAMPAIGN_LENGTH } from '@game/constants'
 
 export class World implements WorldData {
@@ -27,6 +28,7 @@ export class World implements WorldData {
 
   readonly waveManager: WaveManager
   readonly chainSystem: ChainSystem
+  private readonly movementSystem: MovementSystem
   private readonly combatSystem: CombatSystem
   private readonly deploySystem: DeploySystem
   private readonly idleSystem: IdleSystem
@@ -34,6 +36,7 @@ export class World implements WorldData {
 
   constructor() {
     this.waveManager = new WaveManager()
+    this.movementSystem = new MovementSystem(this)
     this.combatSystem = new CombatSystem(this)
     this.chainSystem = new ChainSystem(this)
     this.deploySystem = new DeploySystem(this)
@@ -53,6 +56,7 @@ export class World implements WorldData {
   update(deltaMs: number): void {
     if (this.gameOver) return
     this.waveManager.update(deltaMs)
+    this.movementSystem.update(deltaMs)
     this.combatSystem.update(deltaMs)
     this.idleSystem.update(deltaMs)
     this.deploySystem.update(deltaMs)
