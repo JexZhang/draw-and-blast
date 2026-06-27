@@ -1,5 +1,5 @@
-import { WaveConfig, EnemyType } from '@game/types'
-import { WAVE_BETWEEN_INTERVAL_MS } from '@game/constants'
+import { WaveConfig, EnemyType, GameMode } from '@game/types'
+import { WAVE_BETWEEN_INTERVAL_MS, CAMPAIGN_LENGTH } from '@game/constants'
 
 export class WaveManager {
   private wave = 0
@@ -9,13 +9,17 @@ export class WaveManager {
   private isBetweenWaves = false
   private waveActive = false
 
+  private mode: GameMode = 'campaign'
   onSpawnEnemy: ((type: EnemyType) => void) | null = null
   onWaveStart: ((wave: number) => void) | null = null
   onWaveEnd: (() => void) | null = null
+  onCampaignClear: (() => void) | null = null
 
   currentWave(): number { return this.wave }
   isWaveActive(): boolean { return this.waveActive }
   isBetweenWave(): boolean { return this.isBetweenWaves }
+  setMode(mode: GameMode): void { this.mode = mode }
+  getMode(): GameMode { return this.mode }
 
   betweenWaveProgress(): number {
     return Math.min(1, this.betweenWaveElapsedMs / WAVE_BETWEEN_INTERVAL_MS)
@@ -55,9 +59,14 @@ export class WaveManager {
   notifyAllEnemiesDead(): void {
     if (!this.waveActive || this.spawnQueue.length > 0) return
     this.waveActive = false
+    // 战役最后一波清完 → 通关（不触发 onWaveEnd，避免在胜利波弹出商店）
+    if (this.mode === 'campaign' && this.wave >= CAMPAIGN_LENGTH) {
+      this.onCampaignClear?.()
+      return
+    }
+    this.onWaveEnd?.()
     this.isBetweenWaves = true
     this.betweenWaveElapsedMs = 0
-    this.onWaveEnd?.()
   }
 
   forceStartFirst(): void {
@@ -67,9 +76,9 @@ export class WaveManager {
 }
 
 function buildWaveConfig(wave: number): WaveConfig {
-  const normal = Math.min(3 + wave * 2, 20)
-  const fast   = wave >= 2 ? Math.min(wave - 1, 8) : 0
-  const tank   = wave >= 3 ? Math.min(Math.floor((wave - 2) / 2), 5) : 0
+  const normal = wave === 1 ? 3 : Math.min(2 + wave * 2, 22)
+  const fast   = wave >= 3 ? Math.min(wave - 2, 8) : 0
+  const tank   = wave >= 5 ? Math.min(Math.floor((wave - 4) / 2) + 1, 5) : 0
   return {
     waveNumber: wave,
     enemies: [

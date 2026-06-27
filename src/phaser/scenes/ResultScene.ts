@@ -3,6 +3,7 @@ import Phaser from 'phaser'
 interface ResultData {
   wave: number
   kills: number
+  victory?: boolean
 }
 
 export class ResultScene extends Phaser.Scene {
@@ -13,9 +14,9 @@ export class ResultScene extends Phaser.Scene {
 
     this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.8)
 
-    this.add.text(width / 2, height * 0.35, '核心崩溃', {
+    this.add.text(width / 2, height * 0.35, data.victory ? '通关胜利！' : '核心崩溃', {
       fontSize: '42px',
-      color: '#ff4422',
+      color: data.victory ? '#ffdd44' : '#ff4422',
       fontFamily: 'sans-serif',
       fontStyle: 'bold',
     }).setOrigin(0.5)

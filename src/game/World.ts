@@ -15,6 +15,7 @@ import { IdleSystem } from '@game/systems/IdleSystem'
 import { MovementSystem } from '@game/systems/MovementSystem'
 import { DefenseSystem } from '@game/systems/DefenseSystem'
 import { TIME_SCALE_NORMAL, CAMPAIGN_LENGTH } from '@game/constants'
+import { GameMode } from '@game/types'
 
 export class World implements WorldData {
   turrets: TurretData[] = []
@@ -35,6 +36,7 @@ export class World implements WorldData {
   private readonly idleSystem: IdleSystem
   private readonly defenseSystem: DefenseSystem
   private gameOver = false
+  private victory = false
 
   constructor() {
     this.waveManager = new WaveManager()
@@ -55,6 +57,7 @@ export class World implements WorldData {
       this.defenseSystem.syncCore()
       this.defenseSystem.populateDefenses()
     }
+    this.waveManager.onCampaignClear = () => { this.victory = true }
 
     this.deploySystem.initRandomStart(2)
     this.defenseSystem.syncCore()
@@ -63,7 +66,7 @@ export class World implements WorldData {
   }
 
   update(deltaMs: number): void {
-    if (this.gameOver) return
+    if (this.gameOver || this.victory) return
     this.waveManager.update(deltaMs)
     this.movementSystem.update(deltaMs)
     this.combatSystem.update(deltaMs)
@@ -82,6 +85,8 @@ export class World implements WorldData {
   }
 
   isGameOver(): boolean { return this.gameOver }
+  isVictory(): boolean { return this.victory }
+  setMode(mode: GameMode): void { this.waveManager.setMode(mode) }
 
   snapshot(): GameSnapshot {
     return {
@@ -96,8 +101,8 @@ export class World implements WorldData {
       coins: this.build.coins,
       timeScale: this.timeScale,
       gameOver: this.gameOver,
-      victory: false,
-      mode: 'endless',
+      victory: this.victory,
+      mode: this.waveManager.getMode(),
       campaignLength: CAMPAIGN_LENGTH,
     }
   }

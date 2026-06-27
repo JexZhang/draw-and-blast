@@ -56,11 +56,12 @@ export class GameScene extends Phaser.Scene {
       this.kills += prevEnemyCount - newEnemyCount
     }
 
-    if (this.world.isGameOver()) {
+    if (this.world.isGameOver() || this.world.isVictory()) {
       this.inputHandler.destroy()
       this.scene.start('ResultScene', {
         wave: this.world.snapshot().wave,
         kills: this.kills,
+        victory: this.world.isVictory(),
       })
       return
     }
