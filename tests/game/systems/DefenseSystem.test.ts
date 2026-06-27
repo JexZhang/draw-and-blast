@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { DefenseSystem } from '@game/systems/DefenseSystem'
 import { makeTestWorld, makeEnemy } from '../../helpers'
-import { CORE_X, CORE_Y, CORE_MAX_HP, CORE_MAXHP_PER_LEVEL, CORE_SHIELD_PER_LEVEL } from '@game/constants'
+import { CORE_X, CORE_Y, CORE_MAX_HP, CORE_MAXHP_PER_LEVEL, CORE_SHIELD_PER_LEVEL, SLOW_FIELD_RADIUS, SLOW_FIELD_FACTOR, BARRIER_HP } from '@game/constants'
 import { WorldData } from '@game/types'
 
 describe('DefenseSystem', () => {
@@ -44,5 +44,33 @@ describe('DefenseSystem', () => {
     world.enemies = [e]
     def.update(1000)
     expect(e.hp).toBe(50)
+  })
+
+  it('populateDefenses creates slow fields when SlowField purchased', () => {
+    world.build.upgrades.set('SlowField', 1)
+    def.populateDefenses()
+    expect(world.slowFields.length).toBeGreaterThan(0)
+    expect(world.slowFields[0].radius).toBe(SLOW_FIELD_RADIUS)
+    expect(world.slowFields[0].slowFactor).toBe(SLOW_FIELD_FACTOR)
+  })
+
+  it('populateDefenses creates barriers when WallBarrier purchased', () => {
+    world.build.upgrades.set('WallBarrier', 2)
+    def.populateDefenses()
+    expect(world.barriers.length).toBe(2)
+    expect(world.barriers[0].hp).toBe(BARRIER_HP)
+  })
+
+  it('populateDefenses is idempotent (clears before refilling)', () => {
+    world.build.upgrades.set('WallBarrier', 1)
+    def.populateDefenses()
+    def.populateDefenses()
+    expect(world.barriers.length).toBe(1)
+  })
+
+  it('no defenses when nothing purchased', () => {
+    def.populateDefenses()
+    expect(world.slowFields).toHaveLength(0)
+    expect(world.barriers).toHaveLength(0)
   })
 })

@@ -1,10 +1,11 @@
-import { WorldData } from '@game/types'
+import { WorldData, BarrierData, SlowFieldData } from '@game/types'
 import { getUpgradeLevel } from '@game/systems/GrowthSystem'
 import { addShield } from '@game/entities/Core'
 import { damageEnemy } from '@game/entities/Enemy'
 import {
   CORE_MAX_HP, CORE_MAXHP_PER_LEVEL, CORE_SHIELD_PER_LEVEL,
   CORE_SHIELD_REGEN_PER_SEC, THORNS_DPS_PER_LEVEL, THORNS_RANGE, CORE_RADIUS,
+  CORE_X, CORE_Y, SLOW_FIELD_RADIUS, SLOW_FIELD_FACTOR, BARRIER_HP,
 } from '@game/constants'
 
 function dist(x1: number, y1: number, x2: number, y2: number): number {
@@ -35,6 +36,43 @@ export class DefenseSystem {
   private regenShield(dt: number): void {
     if (this.w.core.shieldMax <= 0) return
     addShield(this.w.core, CORE_SHIELD_REGEN_PER_SEC * dt)
+  }
+
+  /** 波次开始时按防御等级重建护墙/减速场（先清空再填充，幂等） */
+  populateDefenses(): void {
+    this.w.slowFields = this.buildSlowFields()
+    this.w.barriers = this.buildBarriers()
+  }
+
+  private buildSlowFields(): SlowFieldData[] {
+    const lv = getUpgradeLevel(this.w.build, 'SlowField')
+    if (lv === 0) return []
+    // 单个覆盖核心的减速场，半径随等级略增
+    return [{
+      id: 'slowfield_core',
+      x: CORE_X,
+      y: CORE_Y,
+      radius: SLOW_FIELD_RADIUS + (lv - 1) * 20,
+      slowFactor: SLOW_FIELD_FACTOR,
+    }]
+  }
+
+  private buildBarriers(): BarrierData[] {
+    const lv = getUpgradeLevel(this.w.build, 'WallBarrier')
+    const out: BarrierData[] = []
+    const ringRadius = CORE_RADIUS + 40
+    for (let i = 0; i < lv; i++) {
+      const angle = (i / Math.max(1, lv)) * Math.PI * 2 - Math.PI / 2
+      out.push({
+        id: `barrier_${i}`,
+        x: CORE_X + Math.cos(angle) * ringRadius,
+        y: CORE_Y + Math.sin(angle) * ringRadius,
+        angle,
+        hp: BARRIER_HP,
+        maxHp: BARRIER_HP,
+      })
+    }
+    return out
   }
 
   private applyThorns(dt: number): void {

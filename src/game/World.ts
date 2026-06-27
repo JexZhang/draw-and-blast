@@ -53,10 +53,12 @@ export class World implements WorldData {
     }
     this.waveManager.onWaveStart = () => {
       this.defenseSystem.syncCore()
+      this.defenseSystem.populateDefenses()
     }
 
     this.deploySystem.initDefaultTurrets()
     this.defenseSystem.syncCore()
+    this.defenseSystem.populateDefenses()
     this.waveManager.forceStartFirst()
   }
 
