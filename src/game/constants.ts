@@ -60,6 +60,7 @@ export const FROST_FUSION_DMG = 15
 export const FROST_SLOW_FACTOR = 0.7        // 减速到 70%
 export const FROST_SLOW_DURATION_MS = 1500
 export const FROST_SLOW_FACTOR_PER_EXTRA = 0.08  // 链中每多一只冰，slowFactor 再降
+export const FROST_SLOW_DURATION_MS_PER_EXTRA = 400  // 链中每多一只冰，减速时长再加
 
 // ── 战役 / 模式 ───────────────────────────────────────────────────────────────
 export const CAMPAIGN_LENGTH = 12
