@@ -81,4 +81,37 @@ describe('ChainSystem', () => {
     chain.releaseChain()
     expect(world.bullets.length).toBeGreaterThan(0)
   })
+
+  it('grants core shield on chain release when CoreShield is owned', () => {
+    world.build.upgrades.set('CoreShield', 1)
+    world.core.shieldMax = 100
+    world.core.shield = 0
+    chain.beginChain()
+    chain.addToChain(world.turrets[0].id)
+    chain.addToChain(world.turrets[1].id)
+    chain.releaseChain()
+    expect(world.core.shield).toBeGreaterThan(0)
+  })
+
+  // 联动护盾不要求场上有敌人：连线本身就是防御准备动作（参与炮塔会进冷却、护盾有上限，
+  // 因此波间"空连"补盾是可接受的设计，不是 bug）。
+  it('grants chain shield even with no enemies present', () => {
+    world.build.upgrades.set('CoreShield', 2)
+    world.core.shieldMax = 100
+    world.core.shield = 0
+    world.enemies = []
+    chain.beginChain()
+    chain.addToChain(world.turrets[0].id)
+    chain.releaseChain()
+    expect(world.core.shield).toBeGreaterThan(0)
+  })
+
+  it('grants no chain shield when CoreShield is not owned', () => {
+    world.core.shieldMax = 100
+    world.core.shield = 0
+    chain.beginChain()
+    chain.addToChain(world.turrets[0].id)
+    chain.releaseChain()
+    expect(world.core.shield).toBe(0)
+  })
 })

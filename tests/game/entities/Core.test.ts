@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createCore, damageCore, addShield } from '@game/entities/Core'
+import { createCore, damageCore, addShield, isCoreAlive } from '@game/entities/Core'
 
 describe('core shield', () => {
   it('damage depletes shield before hp', () => {
@@ -20,5 +20,12 @@ describe('core shield', () => {
     const c = createCore(); c.shieldMax = 20; c.shield = 15
     addShield(c, 100)
     expect(c.shield).toBe(20)
+  })
+
+  it('lethal damage clamps hp to 0 and marks core dead', () => {
+    const c = createCore()
+    damageCore(c, c.maxHp + 50)
+    expect(c.hp).toBe(0)
+    expect(isCoreAlive(c)).toBe(false)
   })
 })
