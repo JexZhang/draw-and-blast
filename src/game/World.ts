@@ -51,7 +51,7 @@ export class World implements WorldData {
       this.enemies.push(createEnemy(type))
     }
     this.waveManager.onWaveEnd = () => {
-      addCoins(this.build, this.waveManager.currentWave() * 10)
+      addCoins(this.build, this.waveManager.currentWave() * 5)
     }
     this.waveManager.onWaveStart = () => {
       this.defenseSystem.syncCore()

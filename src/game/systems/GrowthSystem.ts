@@ -64,8 +64,9 @@ export function getUpgradeLevel(build: PlayerBuild, type: UpgradeType): number {
   return build.upgrades.get(type) ?? 0
 }
 
-export function canAfford(build: PlayerBuild, option: UpgradeOption): boolean {
-  return build.coins >= option.cost
+/** 等级越高越贵：base × (当前等级 + 1)，避免无脑堆满一棵树 */
+export function upgradeCost(option: UpgradeOption, currentLevel: number): number {
+  return option.cost * (currentLevel + 1)
 }
 
 export function purchaseUpgrade(build: PlayerBuild, type: UpgradeType): boolean {
@@ -73,9 +74,10 @@ export function purchaseUpgrade(build: PlayerBuild, type: UpgradeType): boolean 
   if (!option) return false
   const currentLevel = getUpgradeLevel(build, type)
   if (currentLevel >= option.maxLevel) return false
-  if (!canAfford(build, option)) return false
+  const cost = upgradeCost(option, currentLevel)
+  if (build.coins < cost) return false
 
-  build.coins -= option.cost
+  build.coins -= cost
   build.upgrades.set(type, currentLevel + 1)
 
   if (type === 'AutoLink') build.autoLinkEnabled = true
@@ -125,8 +127,9 @@ const RECRUIT_INFO: Record<TurretType, { name: string; description: string }> = 
 export function buildShopPool(build: PlayerBuild, turretCount: number): ShopOffer[] {
   const pool: ShopOffer[] = []
   for (const u of UPGRADE_CATALOG) {
-    if (getUpgradeLevel(build, u.type) < u.maxLevel) {
-      pool.push({ kind: 'upgrade', upgradeType: u.type, name: u.name, description: u.description, cost: u.cost })
+    const lv = getUpgradeLevel(build, u.type)
+    if (lv < u.maxLevel) {
+      pool.push({ kind: 'upgrade', upgradeType: u.type, name: u.name, description: u.description, cost: upgradeCost(u, lv) })
     }
   }
   if (turretCount < MAX_TURRETS) {
