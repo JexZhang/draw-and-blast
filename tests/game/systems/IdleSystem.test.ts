@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { IdleSystem } from '@game/systems/IdleSystem'
 import { ChainSystem } from '@game/systems/ChainSystem'
 import { makeTestWorld, makeEnemy } from '../../helpers'
-import { IDLE_COIN_PER_SEC, TURRET_AUTO_SKILL_INTERVAL_MS } from '@game/constants'
+import { IDLE_COIN_PER_SEC, OFFLINE_COIN_CAP_SEC, TURRET_AUTO_SKILL_INTERVAL_MS } from '@game/constants'
 import { WorldData } from '@game/types'
 
 describe('IdleSystem', () => {
@@ -64,5 +64,24 @@ describe('IdleSystem', () => {
     world.enemies = [makeEnemy({ x: 200, y: 200 })]
     idle.update(TURRET_AUTO_SKILL_INTERVAL_MS + 1)
     expect(world.bullets.length).toBeGreaterThan(0)
+  })
+
+  it('grantOfflineIncome returns 0 when OfflineIncome not unlocked', () => {
+    const got = idle.grantOfflineIncome(1000)
+    expect(got).toBe(0)
+  })
+
+  it('grantOfflineIncome pays per elapsed second when unlocked', () => {
+    world.build.upgrades.set('OfflineIncome', 1)
+    const before = world.build.coins
+    const got = idle.grantOfflineIncome(10) // 10 秒
+    expect(got).toBe(10 * IDLE_COIN_PER_SEC)
+    expect(world.build.coins).toBe(before + got)
+  })
+
+  it('grantOfflineIncome caps elapsed at OFFLINE_COIN_CAP_SEC', () => {
+    world.build.upgrades.set('OfflineIncome', 1)
+    const got = idle.grantOfflineIncome(OFFLINE_COIN_CAP_SEC * 5)
+    expect(got).toBe(OFFLINE_COIN_CAP_SEC * IDLE_COIN_PER_SEC)
   })
 })

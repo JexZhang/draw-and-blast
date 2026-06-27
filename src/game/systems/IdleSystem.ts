@@ -3,7 +3,7 @@ import { ChainSystem } from '@game/systems/ChainSystem'
 import { getUpgradeLevel, addCoins } from '@game/systems/GrowthSystem'
 import { isAutoSkillReady, resetAutoSkill } from '@game/entities/Turret'
 import { createBullet } from '@game/entities/Bullet'
-import { IDLE_COIN_PER_SEC } from '@game/constants'
+import { IDLE_COIN_PER_SEC, OFFLINE_COIN_CAP_SEC } from '@game/constants'
 
 export class IdleSystem {
   private idleCoinAccum = 0
@@ -12,6 +12,15 @@ export class IdleSystem {
     private w: WorldData,
     private chainSystem: ChainSystem,
   ) {}
+
+  /** 回归时一次性结算离线收益（封顶 OFFLINE_COIN_CAP_SEC），返回发放金币数 */
+  grantOfflineIncome(elapsedSec: number): number {
+    if (getUpgradeLevel(this.w.build, 'OfflineIncome') === 0) return 0
+    const capped = Math.min(Math.max(0, elapsedSec), OFFLINE_COIN_CAP_SEC)
+    const coins = Math.floor(capped * IDLE_COIN_PER_SEC)
+    addCoins(this.w.build, coins)
+    return coins
+  }
 
   update(deltaMs: number): void {
     this.accumulateIdleCoins(deltaMs)
