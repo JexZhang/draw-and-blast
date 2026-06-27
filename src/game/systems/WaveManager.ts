@@ -64,9 +64,9 @@ export class WaveManager {
       this.onCampaignClear?.()
       return
     }
-    this.onWaveEnd?.()
     this.isBetweenWaves = true
     this.betweenWaveElapsedMs = 0
+    this.onWaveEnd?.()
   }
 
   forceStartFirst(): void {

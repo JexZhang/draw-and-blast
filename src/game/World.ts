@@ -81,7 +81,8 @@ export class World implements WorldData {
     ) {
       this.waveManager.notifyAllEnemiesDead()
     }
-    if (!isCoreAlive(this.core)) this.gameOver = true
+    // 同一拍既通关又被打爆时，通关优先（已清完最后一波）
+    if (!this.victory && !isCoreAlive(this.core)) this.gameOver = true
   }
 
   isGameOver(): boolean { return this.gameOver }
