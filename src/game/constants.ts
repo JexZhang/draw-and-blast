@@ -36,8 +36,6 @@ export const SKILL_BASE_DAMAGE = {
 
 export const FIREBALL_AOE_RADIUS = 80
 export const LIGHTNING_CHAIN_COUNT = 4
-export const FUSION_AOE_RADIUS = 100
-export const FUSION_CHAIN_COUNT = 6
 
 // ── 波次 ──────────────────────────────────────────────────────────────────────
 export const WAVE_BETWEEN_INTERVAL_MS = 5000  // 波次间隔

@@ -38,7 +38,10 @@ export class DefenseSystem {
     addShield(this.w.core, CORE_SHIELD_REGEN_PER_SEC * dt)
   }
 
-  /** 波次开始时按防御等级重建护墙/减速场（先清空再填充，幂等） */
+  /**
+   * 波次开始时按防御等级重建护墙/减速场（先清空再填充，幂等）。
+   * 注意：护墙每波重置为满耐久——这是刻意的「每波刷新防线」设计，不是 bug。
+   */
   populateDefenses(): void {
     this.w.slowFields = this.buildSlowFields()
     this.w.barriers = this.buildBarriers()

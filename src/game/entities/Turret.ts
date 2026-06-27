@@ -29,6 +29,8 @@ export function createTurret(
   }
 }
 
+// 注意：冷却计时用「真实 deltaMs」、不乘 timeScale——子弹时刻里世界变慢，但炮塔冷却
+// 仍按正常速度走，这样连线慢动作不会顺带冻结冷却，过载节奏才有战术意义（刻意设计）。
 export function updateTurret(turret: TurretData, deltaMs: number): void {
   if (turret.state === 'cooling') {
     turret.cooldownElapsedMs += deltaMs

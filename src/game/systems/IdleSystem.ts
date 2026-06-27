@@ -58,7 +58,9 @@ export class IdleSystem {
         resetAutoSkill(t)
         const target = this.w.enemies[0]
         if (!target) continue
-        const skillType = t.type === 'FireRabbit' ? 'FireBall' : 'Lightning'
+        const skillType =
+          t.type === 'FireRabbit' ? 'FireBall' :
+          t.type === 'FrostPenguin' ? 'Frost' : 'Lightning'
         this.w.bullets.push(
           createBullet(skillType, t.x, t.y, target.x, target.y, 0.5),
         )

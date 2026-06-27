@@ -30,7 +30,7 @@ const UPGRADE_CATALOG: UpgradeOption[] = [
   },
   {
     id: 'thorns_1', type: 'Thorns', name: '荆棘护甲',
-    description: '怪物攻击核心时反弹 30% 伤害', cost: 40, level: 0, maxLevel: 3, style: 'Defense',
+    description: '核心周围生成荆棘光环，灼烧靠近的敌人', cost: 40, level: 0, maxLevel: 3, style: 'Defense',
   },
   // ── 放置流 ─────────────────────────────────────────────────────────────────
   {
