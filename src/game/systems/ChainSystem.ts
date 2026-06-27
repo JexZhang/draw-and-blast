@@ -2,8 +2,9 @@ import { WorldData } from '@game/types'
 import { startCooldown } from '@game/entities/Turret'
 import { resolveFusion } from '@game/systems/FusionRules'
 import { executeFusion } from '@game/systems/SkillSystem'
-import { damageMultiplier, cooldownMultiplier } from '@game/systems/GrowthSystem'
-import { TIME_SCALE_NORMAL, TIME_SCALE_BULLET_TIME, TURRET_COOLDOWN_MS } from '@game/constants'
+import { damageMultiplier, cooldownMultiplier, getUpgradeLevel } from '@game/systems/GrowthSystem'
+import { addShield } from '@game/entities/Core'
+import { TIME_SCALE_NORMAL, TIME_SCALE_BULLET_TIME, TURRET_COOLDOWN_MS, CHAIN_SHIELD_BONUS_PER_LEVEL } from '@game/constants'
 
 export class ChainSystem {
   constructor(private w: WorldData) {}
@@ -44,6 +45,9 @@ export class ChainSystem {
       t.cooldownMs = TURRET_COOLDOWN_MS * cdMult
       startCooldown(t)
     }
+
+    const shieldLv = getUpgradeLevel(this.w.build, 'CoreShield')
+    if (shieldLv > 0) addShield(this.w.core, CHAIN_SHIELD_BONUS_PER_LEVEL * shieldLv)
 
     this.w.chain.turretIds = []
   }

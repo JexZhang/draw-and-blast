@@ -13,6 +13,7 @@ import { ChainSystem } from '@game/systems/ChainSystem'
 import { DeploySystem } from '@game/systems/DeploySystem'
 import { IdleSystem } from '@game/systems/IdleSystem'
 import { MovementSystem } from '@game/systems/MovementSystem'
+import { DefenseSystem } from '@game/systems/DefenseSystem'
 import { TIME_SCALE_NORMAL, CAMPAIGN_LENGTH } from '@game/constants'
 
 export class World implements WorldData {
@@ -32,6 +33,7 @@ export class World implements WorldData {
   private readonly combatSystem: CombatSystem
   private readonly deploySystem: DeploySystem
   private readonly idleSystem: IdleSystem
+  private readonly defenseSystem: DefenseSystem
   private gameOver = false
 
   constructor() {
@@ -41,6 +43,7 @@ export class World implements WorldData {
     this.chainSystem = new ChainSystem(this)
     this.deploySystem = new DeploySystem(this)
     this.idleSystem = new IdleSystem(this, this.chainSystem)
+    this.defenseSystem = new DefenseSystem(this)
 
     this.waveManager.onSpawnEnemy = (type) => {
       this.enemies.push(createEnemy(type))
@@ -48,8 +51,12 @@ export class World implements WorldData {
     this.waveManager.onWaveEnd = () => {
       addCoins(this.build, this.waveManager.currentWave() * 10)
     }
+    this.waveManager.onWaveStart = () => {
+      this.defenseSystem.syncCore()
+    }
 
     this.deploySystem.initDefaultTurrets()
+    this.defenseSystem.syncCore()
     this.waveManager.forceStartFirst()
   }
 
@@ -58,6 +65,7 @@ export class World implements WorldData {
     this.waveManager.update(deltaMs)
     this.movementSystem.update(deltaMs)
     this.combatSystem.update(deltaMs)
+    this.defenseSystem.update(deltaMs)
     this.idleSystem.update(deltaMs)
     this.deploySystem.update(deltaMs)
     // 检查本波敌人是否全部消灭（spawn 队列已清空且场上无敌人）

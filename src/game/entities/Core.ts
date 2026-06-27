@@ -14,7 +14,17 @@ export function createCore(): CoreData {
 }
 
 export function damageCore(core: CoreData, amount: number): void {
-  core.hp = Math.max(0, core.hp - amount)
+  let remaining = amount
+  if (core.shield > 0) {
+    const absorbed = Math.min(core.shield, remaining)
+    core.shield -= absorbed
+    remaining -= absorbed
+  }
+  core.hp = Math.max(0, core.hp - remaining)
+}
+
+export function addShield(core: CoreData, amount: number): void {
+  core.shield = Math.min(core.shieldMax, core.shield + amount)
 }
 
 export function healCore(core: CoreData, amount: number): void {
