@@ -1,4 +1,5 @@
 import { PlayerBuild, UpgradeOption, UpgradeType, PlayStyle } from '@game/types'
+import { RECRUIT_BASE_COST, RECRUIT_COST_STEP } from '@game/constants'
 
 const UPGRADE_CATALOG: UpgradeOption[] = [
   // ── 攻击流 ─────────────────────────────────────────────────────────────────
@@ -107,4 +108,9 @@ export function damageMultiplier(build: PlayerBuild): number {
 /** 冷却倍率（<1 = 冷却更短） */
 export function cooldownMultiplier(build: PlayerBuild): number {
   return Math.max(0.3, 1 - getUpgradeLevel(build, 'TurretCooldown') * 0.15)
+}
+
+/** 招募新炮塔的金币成本：随已有炮塔数线性递增 */
+export function recruitCost(currentTurretCount: number): number {
+  return RECRUIT_BASE_COST + currentTurretCount * RECRUIT_COST_STEP
 }

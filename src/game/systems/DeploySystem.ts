@@ -1,6 +1,7 @@
 import { WorldData, TurretType, TurretData } from '@game/types'
 import { createTurret } from '@game/entities/Turret'
 import { CORE_X, CORE_Y, TURRET_DEPLOY_RADIUS } from '@game/constants'
+import { recruitCost } from '@game/systems/GrowthSystem'
 
 const MAX_TURRETS = 6
 const DEFAULT_LAYOUT: TurretType[] = [
@@ -53,6 +54,33 @@ export class DeploySystem {
     this.w.turrets = []
     for (let i = 0; i < MAX_TURRETS; i++) {
       this.w.turrets.push(createTurret(DEFAULT_LAYOUT[i], i, MAX_TURRETS))
+    }
+  }
+
+  /** 在下一个空槽位放置一只炮塔（绕洞均布，自动定位） */
+  deployAtNextSlot(type: TurretType): TurretData | null {
+    if (this.w.turrets.length >= MAX_TURRETS) return null
+    const turret = createTurret(type, this.w.turrets.length, MAX_TURRETS)
+    this.w.turrets.push(turret)
+    return turret
+  }
+
+  /** 商店招募：扣金币后补到下一空槽，钱不够/满槽返回 null */
+  recruit(type: TurretType): TurretData | null {
+    if (this.w.turrets.length >= MAX_TURRETS) return null
+    const cost = recruitCost(this.w.turrets.length)
+    if (this.w.build.coins < cost) return null
+    this.w.build.coins -= cost
+    return this.deployAtNextSlot(type)
+  }
+
+  /** 开局：从 3 种类型随机抽 count 只（rng 可注入便于测试） */
+  initRandomStart(count: number, rng: () => number = Math.random): void {
+    const types: TurretType[] = ['FireRabbit', 'LightningDeer', 'FrostPenguin']
+    this.w.turrets = []
+    for (let i = 0; i < count; i++) {
+      const type = types[Math.floor(rng() * types.length)]
+      this.deployAtNextSlot(type)
     }
   }
 
