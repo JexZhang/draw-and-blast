@@ -15,7 +15,7 @@ import { IdleSystem } from '@game/systems/IdleSystem'
 import { MovementSystem } from '@game/systems/MovementSystem'
 import { DefenseSystem } from '@game/systems/DefenseSystem'
 import { TIME_SCALE_NORMAL, CAMPAIGN_LENGTH } from '@game/constants'
-import { GameMode } from '@game/types'
+import { GameMode, TurretType } from '@game/types'
 
 export class World implements WorldData {
   turrets: TurretData[] = []
@@ -88,6 +88,11 @@ export class World implements WorldData {
   isGameOver(): boolean { return this.gameOver }
   isVictory(): boolean { return this.victory }
   setMode(mode: GameMode): void { this.waveManager.setMode(mode) }
+
+  /** 商店招募：扣金币并补到下一空槽，成功返回 true */
+  recruit(type: TurretType): boolean {
+    return this.deploySystem.recruit(type) !== null
+  }
 
   snapshot(): GameSnapshot {
     return {

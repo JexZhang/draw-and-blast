@@ -9,6 +9,7 @@ export const CORE_RADIUS = 22
 export const CORE_MAX_HP = 100
 
 // ── 炮塔默认布局（围绕中心） ──────────────────────────────────────────────────
+export const MAX_TURRETS = 6             // 洞沿槽位上限
 export const TURRET_DEPLOY_RADIUS = 48  // 炮塔贴洞沿（紧凑居中岛）
 export const TURRET_COOLDOWN_MS = 5000   // 基础冷却时长
 export const TURRET_ATTACK_RANGE = 280   // 基础攻击射程

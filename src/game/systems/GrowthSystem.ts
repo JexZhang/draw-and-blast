@@ -1,5 +1,5 @@
-import { PlayerBuild, UpgradeOption, UpgradeType, PlayStyle } from '@game/types'
-import { RECRUIT_BASE_COST, RECRUIT_COST_STEP } from '@game/constants'
+import { PlayerBuild, UpgradeOption, UpgradeType, PlayStyle, TurretType, ShopOffer } from '@game/types'
+import { RECRUIT_BASE_COST, RECRUIT_COST_STEP, MAX_TURRETS } from '@game/constants'
 
 const UPGRADE_CATALOG: UpgradeOption[] = [
   // ── 攻击流 ─────────────────────────────────────────────────────────────────
@@ -113,4 +113,43 @@ export function cooldownMultiplier(build: PlayerBuild): number {
 /** 招募新炮塔的金币成本：随已有炮塔数线性递增 */
 export function recruitCost(currentTurretCount: number): number {
   return RECRUIT_BASE_COST + currentTurretCount * RECRUIT_COST_STEP
+}
+
+const RECRUIT_INFO: Record<TurretType, { name: string; description: string }> = {
+  FireRabbit:    { name: '招募 · 火球兔',   description: '新增一只火元素炮台（单体火球）' },
+  LightningDeer: { name: '招募 · 闪电鹿',   description: '新增一只电元素炮台（链式闪电）' },
+  FrostPenguin:  { name: '招募 · 冰霜企鹅', description: '新增一只冰元素炮台（范围减速）' },
+}
+
+/** 当前可选的商店牌池：未满级的升级 + 未满槽时的三种招募 */
+export function buildShopPool(build: PlayerBuild, turretCount: number): ShopOffer[] {
+  const pool: ShopOffer[] = []
+  for (const u of UPGRADE_CATALOG) {
+    if (getUpgradeLevel(build, u.type) < u.maxLevel) {
+      pool.push({ kind: 'upgrade', upgradeType: u.type, name: u.name, description: u.description, cost: u.cost })
+    }
+  }
+  if (turretCount < MAX_TURRETS) {
+    const cost = recruitCost(turretCount)
+    for (const el of ['FireRabbit', 'LightningDeer', 'FrostPenguin'] as TurretType[]) {
+      pool.push({ kind: 'recruit', element: el, name: RECRUIT_INFO[el].name, description: RECRUIT_INFO[el].description, cost })
+    }
+  }
+  return pool
+}
+
+/** 每波从牌池随机抽 count 张不重复的牌（rng 可注入便于测试） */
+export function rollShopOffers(
+  build: PlayerBuild,
+  turretCount: number,
+  count = 3,
+  rng: () => number = Math.random,
+): ShopOffer[] {
+  const pool = buildShopPool(build, turretCount)
+  // Fisher–Yates 洗牌后取前 count 张
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool.slice(0, Math.min(count, pool.length))
 }

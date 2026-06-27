@@ -1,5 +1,5 @@
 // src/game/types/systems.ts
-import type { EnemyType, SkillType } from './entities'
+import type { EnemyType, SkillType, TurretType } from './entities'
 
 export interface ChainData {
   turretIds: string[]
@@ -55,3 +55,8 @@ export interface WaveConfig {
 }
 
 export type GameMode = 'campaign' | 'endless'
+
+/** 商店牌：一张升级卡或一张招募卡（每波随机抽 3 张三选一） */
+export type ShopOffer =
+  | { kind: 'upgrade'; upgradeType: UpgradeType; name: string; description: string; cost: number }
+  | { kind: 'recruit'; element: TurretType; name: string; description: string; cost: number }

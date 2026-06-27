@@ -1,9 +1,8 @@
 import { WorldData, TurretType, TurretData } from '@game/types'
 import { createTurret } from '@game/entities/Turret'
-import { CORE_X, CORE_Y, TURRET_DEPLOY_RADIUS } from '@game/constants'
+import { CORE_X, CORE_Y, TURRET_DEPLOY_RADIUS, MAX_TURRETS } from '@game/constants'
 import { recruitCost } from '@game/systems/GrowthSystem'
 
-const MAX_TURRETS = 6
 const DEFAULT_LAYOUT: TurretType[] = [
   'FireRabbit', 'FireRabbit', 'FireRabbit',
   'LightningDeer', 'LightningDeer', 'LightningDeer',

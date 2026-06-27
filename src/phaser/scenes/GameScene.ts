@@ -1,8 +1,9 @@
 // src/phaser/scenes/GameScene.ts
 import Phaser from 'phaser'
 import { World } from '@game/World'
-import { TurretData, EnemyData, BulletData, GameSnapshot } from '@game/types'
+import { TurretData, EnemyData, BulletData, GameSnapshot, ShopOffer } from '@game/types'
 import { COLOR, CANVAS_WIDTH, CANVAS_HEIGHT, CORE_RADIUS } from '@game/constants'
+import { purchaseUpgrade, rollShopOffers } from '@game/systems/GrowthSystem'
 import { InputHandler } from '@phaser/input/InputHandler'
 
 export class GameScene extends Phaser.Scene {
@@ -14,6 +15,7 @@ export class GameScene extends Phaser.Scene {
   private hudHp!: Phaser.GameObjects.Text
   private hudBulletTime!: Phaser.GameObjects.Text
   private kills = 0
+  private shopOpen = false
 
   constructor() { super({ key: 'GameScene' }) }
 
@@ -35,20 +37,32 @@ export class GameScene extends Phaser.Scene {
       fontSize: '18px', color: '#ffff00', fontFamily: 'sans-serif', fontStyle: 'bold',
     }).setOrigin(0.5).setVisible(false)
 
-    // 侦听波次结束：保留 World 内金币奖励，再弹出商店
+    // 侦听波次结束：保留 World 内金币奖励，再弹出「三选一」商店（暂停世界）
     const worldOnWaveEnd = this.world.waveManager.onWaveEnd
     this.world.waveManager.onWaveEnd = () => {
       worldOnWaveEnd?.()                          // 先执行金币奖励（World constructor 设置的）
       const snap = this.world.snapshot()
+      const offers = rollShopOffers(this.world.build, snap.turrets.length)
+      if (offers.length === 0) return             // 无可买项则不弹商店
+      this.shopOpen = true                        // 暂停世界，让玩家从容三选一
       this.scene.launch('ShopScene', {
-        build: this.world.build,
+        coins: this.world.build.coins,
         wave: snap.wave,
-        onClose: () => { /* 商店关闭后自动开始下波 */ },
+        offers,
+        onPick: (offer: ShopOffer) => this.applyOffer(offer),
+        onClose: () => { this.shopOpen = false },
       })
     }
   }
 
+  /** 应用玩家选中的商店牌：升级或招募，返回是否成功 */
+  private applyOffer(offer: ShopOffer): boolean {
+    if (offer.kind === 'upgrade') return purchaseUpgrade(this.world.build, offer.upgradeType)
+    return this.world.recruit(offer.element)
+  }
+
   update(_time: number, delta: number): void {
+    if (this.shopOpen) return                     // 商店开启时暂停世界推进
     const prevEnemyCount = this.world.enemies.length
     this.world.update(delta)
     const newEnemyCount = this.world.enemies.length
